@@ -13,12 +13,12 @@ export default function Lobby() {
   const copy = roomCopy[locale];
   const [, setLocation] = useLocation();
   const publicTables = trpc.tables.listPublic.useQuery(undefined, { refetchInterval: 5000 });
-  const createTable = trpc.tables.create.useMutation({ onSuccess: () => publicTables.refetch() });
-  const joinTable = trpc.tables.join.useMutation({ onSuccess: result => { publicTables.refetch(); setLocation(`/table/${result.tableId}`); } });
+  const createTable = trpc.tables.create.useMutation({ onSuccess: () => publicTables.refetch(), onError: () => setQueueFeedback(copy.actionFailed ?? "") });
+  const joinTable = trpc.tables.join.useMutation({ onSuccess: result => { publicTables.refetch(); setLocation(`/table/${result.tableId}`); }, onError: () => setQueueFeedback(copy.actionFailed ?? "") });
   const [queuePosition, setQueuePosition] = useState<number | null>(null);
   const [queueFeedback, setQueueFeedback] = useState("");
-  const quickMatch = trpc.tables.quickMatch.useMutation({ onSuccess: result => { setQueueFeedback(""); publicTables.refetch(); if (result.tableId) { setQueuePosition(null); setLocation(`/table/${result.tableId}`); } else if (result.queued && result.position !== undefined) setQueuePosition(result.position); }, onError: error => setQueueFeedback(error.message) });
-  const leaveQueue = trpc.tables.leaveQueue.useMutation({ onSuccess: () => { setQueuePosition(null); setQueueFeedback(""); }, onError: error => setQueueFeedback(error.message) });
+  const quickMatch = trpc.tables.quickMatch.useMutation({ onSuccess: result => { setQueueFeedback(""); publicTables.refetch(); if (result.tableId) { setQueuePosition(null); setLocation(`/table/${result.tableId}`); } else if (result.queued && result.position !== undefined) setQueuePosition(result.position); }, onError: () => setQueueFeedback(copy.actionFailed ?? "") });
+  const leaveQueue = trpc.tables.leaveQueue.useMutation({ onSuccess: () => { setQueuePosition(null); setQueueFeedback(""); }, onError: () => setQueueFeedback(copy.actionFailed ?? "") });
   const [invite, setInvite] = useState<string | null>(null);
   const create = (mode: "public_2v2" | "private_2v2") => { if (!isAuthenticated) return startLogin(); createTable.mutate({ mode }, { onSuccess: table => { if (table.invitationToken) setInvite(`${window.location.origin}/invite/${table.invitationToken}`); } }); };
   const join = (tableId: string) => { if (!isAuthenticated) return startLogin(); joinTable.mutate({ tableId }); };
