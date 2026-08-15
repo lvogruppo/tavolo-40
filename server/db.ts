@@ -1,6 +1,6 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, messages, playerAchievements, playerStats, profiles, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
+import { clubChallenges, clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, messages, playerAchievements, playerStats, profiles, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { nanoid } from "nanoid";
 
@@ -159,6 +159,42 @@ export async function joinClub(userId: number, clubId: string) {
   if (!existing.length) throw new Error("Club not found");
   await db.insert(clubMemberships).values({ clubId, userId, role: "member", joinedAt: Date.now() }).onDuplicateKeyUpdate({ set: { joinedAt: Date.now() } });
   return { success: true } as const;
+}
+
+async function assertClubManager(userId: number, clubId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const membership = (await db.select().from(clubMemberships).where(and(eq(clubMemberships.clubId, clubId), eq(clubMemberships.userId, userId))).limit(1))[0];
+  if (!membership || (membership.role !== "owner" && membership.role !== "officer")) throw new Error("Club manager permission required");
+}
+
+export async function createClubChallenge(userId: number, input: { challengerClubId: string; challengedClubId: string; scheduledAt?: number | null }) {
+  if (input.challengerClubId === input.challengedClubId) throw new Error("A Club cannot challenge itself");
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await assertClubManager(userId, input.challengerClubId);
+  const challenged = (await db.select({ id: clubs.id }).from(clubs).where(eq(clubs.id, input.challengedClubId)).limit(1))[0];
+  if (!challenged) throw new Error("Challenged Club not found");
+  const now = Date.now();
+  const id = nanoid(14);
+  await db.insert(clubChallenges).values({ id, challengerClubId: input.challengerClubId, challengedClubId: input.challengedClubId, createdByUserId: userId, status: "proposed", scheduledAt: input.scheduledAt ?? null, createdAt: now, updatedAt: now });
+  return { id, status: "proposed" as const };
+}
+
+export async function respondToClubChallenge(userId: number, challengeId: string, decision: "accepted" | "declined") {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const challenge = (await db.select().from(clubChallenges).where(eq(clubChallenges.id, challengeId)).limit(1))[0];
+  if (!challenge || challenge.status !== "proposed") throw new Error("Challenge is not available");
+  await assertClubManager(userId, challenge.challengedClubId);
+  await db.update(clubChallenges).set({ status: decision, updatedAt: Date.now() }).where(eq(clubChallenges.id, challengeId));
+  return { id: challengeId, status: decision };
+}
+
+export async function listClubChallenges(clubId: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(clubChallenges).where(or(eq(clubChallenges.challengerClubId, clubId), eq(clubChallenges.challengedClubId, clubId))).orderBy(desc(clubChallenges.updatedAt)).limit(50);
 }
 
 export async function createTournament(userId: number, input: { name: string; description?: string | null; maxTeams: number; registrationClosesAt: number; startsAt: number }) {

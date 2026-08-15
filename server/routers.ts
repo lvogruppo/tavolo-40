@@ -3,7 +3,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { createClub, createLobbyTable, createTournament, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, joinClub, joinLobbyTable, listClubs, listLeaderboard, listMessages, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, sendMessage, updatePlayerProfile } from "./db";
+import { createClub, createClubChallenge, createLobbyTable, createTournament, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, joinClub, joinLobbyTable, listClubChallenges, listClubs, listLeaderboard, listMessages, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, respondToClubChallenge, sendMessage, updatePlayerProfile } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -33,6 +33,9 @@ export const appRouter = router({
     list: publicProcedure.query(() => listClubs()),
     create: protectedProcedure.input(z.object({ name: z.string().trim().min(3).max(48), description: z.string().trim().max(500).nullable().optional() })).mutation(({ ctx, input }) => createClub(ctx.user.id, input)),
     join: protectedProcedure.input(z.object({ clubId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => joinClub(ctx.user.id, input.clubId)),
+    challenges: publicProcedure.input(z.object({ clubId: z.string().min(8).max(36) })).query(({ input }) => listClubChallenges(input.clubId)),
+    challenge: protectedProcedure.input(z.object({ challengerClubId: z.string().min(8).max(36), challengedClubId: z.string().min(8).max(36), scheduledAt: z.number().int().positive().nullable().optional() })).mutation(({ ctx, input }) => createClubChallenge(ctx.user.id, input)),
+    respondChallenge: protectedProcedure.input(z.object({ challengeId: z.string().min(8).max(36), decision: z.enum(["accepted", "declined"]) })).mutation(({ ctx, input }) => respondToClubChallenge(ctx.user.id, input.challengeId, input.decision)),
   }),
   tournaments: router({
     list: publicProcedure.query(() => listTournaments()),
