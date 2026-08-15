@@ -65,7 +65,7 @@ export async function updatePlayerProfile(userId: number, input: { nickname: str
   if (!db) throw new Error("Database unavailable");
   await getOrCreatePlayerOverview(userId);
   const nickname = input.nickname.trim();
-  await db.update(profiles).set({ nickname, avatarUrl: input.avatarUrl ?? null, avatarKey: input.avatarKey, bio: input.bio ?? null, locale: input.locale, updatedAt: Date.now() }).where(eq(profiles.userId, userId));
+  await db.update(profiles).set({ nickname, avatarUrl: input.avatarUrl ?? null, avatarKey: input.avatarKey, bio: input.bio ?? null, locale: input.locale, onboardingCompleted: 1, updatedAt: Date.now() }).where(eq(profiles.userId, userId));
   return getOrCreatePlayerOverview(userId);
 }
 

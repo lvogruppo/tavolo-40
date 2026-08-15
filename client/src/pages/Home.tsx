@@ -4,6 +4,8 @@ import { useLocale } from "@/contexts/LocaleContext";
 import { startLogin } from "@/const";
 import { ArrowDownRight, ArrowUpRight, Bot, ChevronRight, CircleDot, Crown, LockKeyhole, MessageCircleMore, Sparkles, Swords, UsersRound } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { useEffect } from "react";
+import { trpc } from "@/lib/trpc";
 
 const visualTarget = "/manus-storage/tavolo40-game-visual-target_bc8704ea.png";
 
@@ -19,6 +21,9 @@ export default function Home() {
   const { copy } = useLocale();
   const { isAuthenticated, user } = useAuth();
   const [, setLocation] = useLocation();
+  const overview = trpc.profile.me.useQuery(undefined, { enabled: isAuthenticated });
+
+  useEffect(() => { if (overview.data && !overview.data.profile.onboardingCompleted) setLocation("/profile"); }, [overview.data, setLocation]);
 
   const enterPlay = () => isAuthenticated ? setLocation("/play") : startLogin();
   const openRules = () => setLocation("/rules");

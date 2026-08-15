@@ -6,7 +6,7 @@
 - [ ] Predisporre la localizzazione completa per italiano, inglese, spagnolo e portoghese con selettore lingua compatto nell’header.
 - [ ] Definire il design system premium mobile-first: palette, tipografia, spaziatura, stati interattivi, accessibilità e motion ridotto.
 - [x] Creare una landing page originale con presentazione, call-to-action, modalità di gioco e supporto alle quattro lingue.
-- [ ] Configurare autenticazione e onboarding per la personalizzazione del profilo con nickname e avatar.
+- [x] Configurare autenticazione e onboarding per la personalizzazione del profilo con nickname e avatar.
 - [ ] Creare dashboard profilo con statistiche, livello, badge e storico partite.
 - [x] Implementare leaderboard globale con vittorie, punteggi e livello giocatore.
 - [x] Implementare il motore deterministico del Burraco con mazzo da 108 carte e validazione delle mosse.
@@ -27,7 +27,7 @@
 - [x] Completare il regolamento Classic Pairs con aperture, uso di jolly/pinelle/matte, limiti dei meld, sostituzioni, raccolta scarti, pozzetto al volo e casi di chiusura verificabili.
 - [x] Generare, revisionare e applicare la migrazione del modello dati senza operazioni distruttive.
 - [x] Aggiungere CTA separate per registrazione e accesso nella landing, in tutte le quattro lingue.
-- [ ] Implementare onboarding post-login con impostazione iniziale di nickname e avatar e relativa UI di gestione.
+- [x] Implementare onboarding post-login con impostazione iniziale di nickname e avatar e relativa UI di gestione.
 - [ ] Collegare dashboard a badge e storico partite persistenti, senza dati dimostrativi inventati.
 - [x] Aggiungere una cronologia turni/azioni leggibile nel tavolo, con supporto mobile.
 - [ ] Persistire la conclusione delle partite, aggiornando `games`, `game_seats` e `player_stats` dopo ogni risultato valido.
@@ -35,3 +35,5 @@
 - [ ] Implementare `prefers-reduced-motion` e una verifica documentata dell’accessibilità da tastiera e degli error states.
 - [ ] Leggere i badge della dashboard da `player_achievements`, conservando la data del primo sblocco.
 - [ ] Implementare una coda di matchmaking pubblico con assegnazione automatica dei posti ai tavoli disponibili.
+- [x] Aggiungere un flag persistente di completamento onboarding e un flusso post-login guidato fino al salvataggio iniziale di nickname e avatar.
+- [x] Applicare un gate di onboarding globale che reindirizzi gli utenti autenticati ma non configurati al profilo prima di accedere alle route principali.
