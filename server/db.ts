@@ -4,6 +4,7 @@ import { clubChallenges, clubMemberships, clubs, games, gameSeats, gameTables, I
 import { ENV } from "./_core/env";
 import { nanoid } from "nanoid";
 import { buildEliminationBracket } from "../shared/tournamentBracket";
+import { buildMatchSeatAssignments, queuePosition } from "../shared/matchmaking";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -154,16 +155,15 @@ export async function quickMatch(userId: number) {
   }
   if (!existing) await db.insert(matchmakingQueue).values({ userId, joinedAt: Date.now() });
   const queue = await db.select().from(matchmakingQueue).orderBy(asc(matchmakingQueue.joinedAt)).limit(4);
-  const position = queue.findIndex(entry => entry.userId === userId) + 1;
+  const position = queuePosition(queue.map(entry => entry.userId), userId);
   if (queue.length < 4) return { tableId: null, status: "queued" as const, position, queued: true };
   const now = Date.now();
   const tableId = nanoid(14);
   const players = queue.map(entry => entry.userId);
   const profilesByUser = await Promise.all(players.map(async playerId => ({ playerId, overview: await getOrCreatePlayerOverview(playerId) })));
   await db.insert(gameTables).values({ id: tableId, mode: "public_2v2", status: "in_progress", phase: "draw", hostUserId: players[0], state: { version: 0, seatsFilled: 4, mode: "classic_pairs", queueMatch: true }, createdAt: now, updatedAt: now, startedAt: now });
-  const positions = ["north", "east", "south", "west"] as const;
-  const teams = { north: "a", east: "b", south: "a", west: "b" } as const;
-  await db.insert(gameSeats).values(profilesByUser.map(({ playerId, overview }, index) => ({ tableId, userId: playerId, displayName: overview.profile.nickname, position: positions[index], team: teams[positions[index]], status: "ready" as const, updatedAt: now })));
+  const assignments = buildMatchSeatAssignments(players);
+  await db.insert(gameSeats).values(assignments.map(({ userId: playerId, position: seatPosition, team }, index) => ({ tableId, userId: playerId, displayName: profilesByUser[index]!.overview.profile.nickname, position: seatPosition, team, status: "ready" as const, updatedAt: now })));
   await db.insert(games).values({ id: nanoid(14), tableId, status: "active", startedAt: now, finalState: { mode: "classic_pairs", stateVersion: 0 } });
   for (const playerId of players) await db.delete(matchmakingQueue).where(eq(matchmakingQueue.userId, playerId));
   return { tableId, status: "in_progress" as const, position: 0, queued: false, matched: true };
