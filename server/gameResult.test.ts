@@ -13,4 +13,9 @@ describe("multiplayer game result", () => {
   it("records a tie without a winning team", () => {
     expect(determineWinningTeam(100, 100)).toBeNull();
   });
+
+  it("keeps score ordering valid when a team finishes below zero", () => {
+    expect(determineWinningTeam(-45, -80)).toBe("a");
+    expect(determineWinningTeam(-110, -30)).toBe("b");
+  });
 });
