@@ -31,8 +31,8 @@ export default function Home() {
   return (
     <div className="site-shell">
       <header className="topbar">
-        <Link href="/" className="brand" aria-label="Tavolo 40 home"><span className="brand-mark"><i /><i /><i /></span><span>TAVOLO <b>40</b></span></Link>
-        <nav className="desktop-nav" aria-label="Main navigation">
+        <Link href="/" className="brand" aria-label={copy.home.brandHome}><span className="brand-mark"><i /><i /><i /></span><span>TAVOLO <b>40</b></span></Link>
+        <nav className="desktop-nav" aria-label={copy.home.mainNavigation}>
           <Link href="/lobby">{copy.nav.play}</Link><Link href="/community">{copy.nav.community}</Link><Link href="/community">{copy.nav.clubs}</Link><Link href="/community">{copy.nav.events}</Link>
         </nav>
         <div className="header-actions">
@@ -53,13 +53,13 @@ export default function Home() {
             </div>
             <p className="hero-note"><CircleDot size={13} />{copy.hero.note}</p>
           </div>
-          <div className="hero-art" aria-label="Digital card table preview">
+          <div className="hero-art" aria-label={copy.home.tablePreview}>
             <div className="hero-orbit hero-orbit-a" /><div className="hero-orbit hero-orbit-b" />
-            <img src={visualTarget} alt="Original Tavolo 40 card table visual direction" />
+            <img src={visualTarget} alt={copy.home.tablePreview} />
             <div className="hero-art-overlay"><span>Classic Pairs</span><span>02:18</span></div>
-            <div className="hero-notification"><span className="notification-dot" /><p><b>{copy.board.turn}</b><br />east seat · 00:24</p></div>
+            <div className="hero-notification"><span className="notification-dot" /><p><b>{copy.board.turn}</b><br />{copy.home.eastSeat} · 00:24</p></div>
           </div>
-          <a href="#experience" className="scroll-cue" aria-label="Scroll to discover"><span>SCROLL TO DISCOVER</span><ArrowDownRight size={17} /></a>
+          <a href="#experience" className="scroll-cue" aria-label={copy.home.scrollDiscover}><span>{copy.home.scrollDiscover}</span><ArrowDownRight size={17} /></a>
         </section>
 
         <section id="experience" className="experience-section">
@@ -73,7 +73,7 @@ export default function Home() {
         </section>
 
         <section id="community" className="board-section">
-          <div className="board-intro"><p className="eyebrow"><span />{copy.board.label}</p><h2>Un tavolo che<br /><em>parla la tua lingua.</em></h2><p>Carte leggibili, segnali sottili e una cronologia sempre visibile: l’essenziale resta al centro della scena.</p><div className="trust-line"><LockKeyhole size={15} /> Regole validate · Stato della partita sincronizzato</div></div>
+          <div className="board-intro"><p className="eyebrow"><span />{copy.board.label}</p><h2>{copy.home.boardTitleA}<br /><em>{copy.home.boardTitleB}</em></h2><p>{copy.home.boardCopy}</p><div className="trust-line"><LockKeyhole size={15} /> {copy.home.trustLine}</div></div>
           <div className="digital-board">
             <div className="board-topline"><span>{copy.board.melds}</span><span className="live-dot">LIVE</span></div>
             <div className="opponents"><div className="opponent"><span className="avatar-ring">E</span><span>Elena</span><div className="mini-cards">▰ ▰ ▰ ▰</div></div><div className="opponent"><span className="avatar-ring avatar-coral">R</span><span>Rui</span><div className="mini-cards">▰ ▰ ▰ ▰</div></div></div>
