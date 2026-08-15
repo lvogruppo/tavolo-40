@@ -3,7 +3,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { createClub, createClubChallenge, createLobbyTable, createTournament, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, joinClub, joinLobbyTable, listClubChallenges, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, respondToClubChallenge, sendMessage, updatePlayerProfile } from "./db";
+import { createClub, createClubChallenge, createLobbyTable, createTournament, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getTableRoom, joinClub, joinLobbyTable, listClubChallenges, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, respondToClubChallenge, sendMessage, updatePlayerProfile } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -26,6 +26,7 @@ export const appRouter = router({
     listPublic: publicProcedure.query(() => listPublicLobbyTables()),
     create: protectedProcedure.input(z.object({ mode: z.enum(["public_2v2", "private_2v2"]) })).mutation(({ ctx, input }) => createLobbyTable(ctx.user.id, input.mode)),
     invite: publicProcedure.input(z.object({ token: z.string().min(12).max(64) })).query(({ input }) => getLobbyInvite(input.token)),
+    room: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).query(({ ctx, input }) => getTableRoom(ctx.user.id, input.tableId)),
     join: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => joinLobbyTable(ctx.user.id, input.tableId)),
     quickMatch: protectedProcedure.mutation(({ ctx }) => quickMatch(ctx.user.id)),
   }),

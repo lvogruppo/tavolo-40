@@ -7,13 +7,14 @@
 - [ ] Definire il design system premium mobile-first: palette, tipografia, spaziatura, stati interattivi, accessibilità e motion ridotto.
 - [x] Creare una landing page originale con presentazione, call-to-action, modalità di gioco e supporto alle quattro lingue.
 - [x] Configurare autenticazione e onboarding per la personalizzazione del profilo con nickname e avatar.
-- [ ] Creare dashboard profilo con statistiche, livello, badge e storico partite.
+- [x] Creare dashboard profilo con statistiche, livello, badge e storico partite.
 - [x] Implementare leaderboard globale con vittorie, punteggi e livello giocatore.
 - [x] Implementare il motore deterministico del Burraco con mazzo da 108 carte e validazione delle mosse.
 - [x] Implementare il riconoscimento di combinazioni valide, burraco pulito/sporco, pozzetto e calcolo del punteggio finale.
 - [x] Creare tavolo di gioco responsive con mano, pile, aree combinazioni, cronologia turni e feedback accessibili.
 - [x] Implementare avversari computerizzati per partite singole sempre disponibili.
 - [ ] Predisporre sessioni multiplayer 2v2 in tempo reale con sincronizzazione autorevole dello stato.
+- [x] Aggiungere una sala tavolo multiplayer collegata al record di partita persistente, con stato dei posti e aggiornamento periodico compatibile con Autoscale.
 - [ ] Implementare matchmaking pubblico e creazione di tavoli privati.
 - [x] Implementare inviti ad amici mediante link condivisibili, con gestione di validità e posti disponibili.
 - [ ] Implementare chat testuale di tavolo, lobby e club con autorizzazioni appropriate.
@@ -28,12 +29,12 @@
 - [x] Generare, revisionare e applicare la migrazione del modello dati senza operazioni distruttive.
 - [x] Aggiungere CTA separate per registrazione e accesso nella landing, in tutte le quattro lingue.
 - [x] Implementare onboarding post-login con impostazione iniziale di nickname e avatar e relativa UI di gestione.
-- [ ] Collegare dashboard a badge e storico partite persistenti, senza dati dimostrativi inventati.
+- [x] Collegare dashboard a badge e storico partite persistenti, senza dati dimostrativi inventati.
 - [x] Aggiungere una cronologia turni/azioni leggibile nel tavolo, con supporto mobile.
 - [ ] Persistire la conclusione delle partite, aggiornando `games`, `game_seats` e `player_stats` dopo ogni risultato valido.
-- [ ] Implementare unlock badge persistenti collegati ai risultati partita con timestamp affidabili.
+- [x] Implementare unlock badge persistenti collegati ai risultati partita con timestamp affidabili.
 - [ ] Implementare `prefers-reduced-motion` e una verifica documentata dell’accessibilità da tastiera e degli error states.
-- [ ] Leggere i badge della dashboard da `player_achievements`, conservando la data del primo sblocco.
+- [x] Leggere i badge della dashboard da `player_achievements`, conservando la data del primo sblocco.
 - [ ] Implementare una coda di matchmaking pubblico con assegnazione automatica dei posti ai tavoli disponibili.
 - [x] Aggiungere un flag persistente di completamento onboarding e un flusso post-login guidato fino al salvataggio iniziale di nickname e avatar.
 - [x] Applicare un gate di onboarding globale che reindirizzi gli utenti autenticati ma non configurati al profilo prima di accedere alle route principali.

@@ -91,8 +91,9 @@ export async function createLobbyTable(userId: number, mode: "public_2v2" | "pri
 export async function listPublicLobbyTables() {
   const db = await getDb();
   if (!db) return [];
-  return db.select({ id: gameTables.id, mode: gameTables.mode, hostUserId: gameTables.hostUserId, createdAt: gameTables.createdAt, updatedAt: gameTables.updatedAt })
+  const tables = await db.select({ id: gameTables.id, mode: gameTables.mode, hostUserId: gameTables.hostUserId, createdAt: gameTables.createdAt, updatedAt: gameTables.updatedAt })
     .from(gameTables).where(eq(gameTables.status, "waiting")).orderBy(desc(gameTables.updatedAt)).limit(30);
+  return Promise.all(tables.map(async table => ({ ...table, seatCount: (await db.select({ position: gameSeats.position }).from(gameSeats).where(eq(gameSeats.tableId, table.id))).length })));
 }
 
 export async function getLobbyInvite(token: string) {
@@ -101,6 +102,17 @@ export async function getLobbyInvite(token: string) {
   const table = (await db.select().from(gameTables).where(eq(gameTables.invitationToken, token)).limit(1))[0];
   if (!table || table.status !== "waiting" || !table.invitationExpiresAt || table.invitationExpiresAt < Date.now()) return undefined;
   return { id: table.id, mode: table.mode, expiresAt: table.invitationExpiresAt };
+}
+
+export async function getTableRoom(userId: number, tableId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, tableId)).limit(1))[0];
+  if (!table) throw new Error("Table not found");
+  const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, tableId));
+  if (!seats.some(seat => seat.userId === userId) && table.hostUserId !== userId) throw new Error("Table seat required");
+  const game = (await db.select().from(games).where(eq(games.tableId, tableId)).orderBy(desc(games.startedAt)).limit(1))[0] ?? null;
+  return { table, seats, game };
 }
 
 export async function joinLobbyTable(userId: number, tableId: string) {
@@ -116,9 +128,12 @@ export async function joinLobbyTable(userId: number, tableId: string) {
   const teams = { north: "a", east: "b", south: "a", west: "b" } as const;
   const now = Date.now();
   await db.insert(gameSeats).values({ tableId, userId, displayName: overview.profile.nickname, position: openPosition, team: teams[openPosition], status: "ready", updatedAt: now });
-  const status = seated.length + 1 === 4 ? "seated" : "waiting";
-  await db.update(gameTables).set({ status, state: { version: 0, seatsFilled: seated.length + 1 }, updatedAt: now }).where(eq(gameTables.id, tableId));
-  return { tableId, status, alreadySeated: false };
+  const isFull = seated.length + 1 === 4;
+  const status = isFull ? "in_progress" : "waiting";
+  const gameId = isFull ? nanoid(14) : null;
+  await db.update(gameTables).set({ status, phase: isFull ? "draw" : "lobby", state: { version: 0, seatsFilled: seated.length + 1, mode: "classic_pairs" }, updatedAt: now, startedAt: isFull ? now : null }).where(eq(gameTables.id, tableId));
+  if (gameId) await db.insert(games).values({ id: gameId, tableId, status: "active", startedAt: now, finalState: { mode: "classic_pairs", stateVersion: 0 } });
+  return { tableId, status, gameId, alreadySeated: false };
 }
 
 export async function quickMatch(userId: number) {
