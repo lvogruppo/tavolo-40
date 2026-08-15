@@ -62,3 +62,5 @@
 - [ ] Aggiungere test backend per la persistenza della chiusura partita nei flussi practice e multiplayer, inclusi aggiornamenti di `game_seats` e statistiche.
 - [ ] Localizzare stati dinamici delle sfide Club e messaggi hardcoded nei layout condivisi realmente raggiungibili.
 - [ ] Eseguire una scansione finale delle superfici attive e verificare visivamente il selettore lingua nelle viste principali.
+- [ ] Verificare il selettore lingua nella landing, nelle viste protette tramite UtilityDock e nel percorso invito/lobby, quindi aggiornare la scansione finale.
+- [ ] Verificare in stato autenticato il selettore lingua nel profilo/Community tramite UtilityDock e documentare che non ostacoli i flussi principali.
