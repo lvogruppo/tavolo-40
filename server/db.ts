@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, messages, playerAchievements, playerStats, profiles, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
@@ -217,13 +217,37 @@ export async function listTournamentBracket(tournamentId: string) {
   return db.select().from(tournamentMatches).where(eq(tournamentMatches.tournamentId, tournamentId)).orderBy(asc(tournamentMatches.roundNumber), asc(tournamentMatches.slotNumber));
 }
 
-export async function listMessages(channel: "lobby" | "table" | "club" | "tournament", channelId: string) {
+type ChatChannel = "lobby" | "table" | "club" | "tournament";
+
+async function assertChannelAccess(userId: number, channel: ChatChannel, channelId: string) {
+  if (channel === "lobby") return;
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  if (channel === "table") {
+    const seat = (await db.select({ tableId: gameSeats.tableId }).from(gameSeats).where(and(eq(gameSeats.tableId, channelId), eq(gameSeats.userId, userId))).limit(1))[0];
+    if (seat) return;
+  }
+  if (channel === "club") {
+    const membership = (await db.select({ clubId: clubMemberships.clubId }).from(clubMemberships).where(and(eq(clubMemberships.clubId, channelId), eq(clubMemberships.userId, userId))).limit(1))[0];
+    if (membership) return;
+  }
+  if (channel === "tournament") {
+    const tournament = (await db.select().from(tournaments).where(eq(tournaments.id, channelId)).limit(1))[0];
+    const participant = (await db.select({ id: tournamentParticipants.id }).from(tournamentParticipants).where(and(eq(tournamentParticipants.tournamentId, channelId), eq(tournamentParticipants.captainUserId, userId))).limit(1))[0];
+    if (tournament?.organizerUserId === userId || participant) return;
+  }
+  throw new Error("You do not have access to this channel");
+}
+
+export async function listMessages(userId: number, channel: ChatChannel, channelId: string) {
+  await assertChannelAccess(userId, channel, channelId);
   const db = await getDb();
   if (!db) return [];
   return db.select().from(messages).where(eq(messages.channelId, channelId)).orderBy(desc(messages.createdAt)).limit(80);
 }
 
-export async function sendMessage(userId: number, input: { channel: "lobby" | "table" | "club" | "tournament"; channelId: string; body: string }) {
+export async function sendMessage(userId: number, input: { channel: ChatChannel; channelId: string; body: string }) {
+  await assertChannelAccess(userId, input.channel, input.channelId);
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
   const id = nanoid(14);

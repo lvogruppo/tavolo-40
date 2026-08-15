@@ -42,7 +42,7 @@ export const appRouter = router({
     bracket: publicProcedure.input(z.object({ tournamentId: z.string().min(8).max(36) })).query(({ input }) => listTournamentBracket(input.tournamentId)),
   }),
   chat: router({
-    list: publicProcedure.input(z.object({ channel: z.enum(["lobby", "table", "club", "tournament"]), channelId: z.string().min(1).max(64) })).query(({ input }) => listMessages(input.channel, input.channelId)),
+    list: protectedProcedure.input(z.object({ channel: z.enum(["lobby", "table", "club", "tournament"]), channelId: z.string().min(1).max(64) })).query(({ ctx, input }) => listMessages(ctx.user.id, input.channel, input.channelId)),
     send: protectedProcedure.input(z.object({ channel: z.enum(["lobby", "table", "club", "tournament"]), channelId: z.string().min(1).max(64), body: z.string().trim().min(1).max(800) })).mutation(({ ctx, input }) => sendMessage(ctx.user.id, input)),
   }),
   practice: router({
