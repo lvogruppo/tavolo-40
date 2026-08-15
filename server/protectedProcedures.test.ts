@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { appRouter } from "./routers";
+import type { TrpcContext } from "./_core/context";
+
+function createGuestContext(): TrpcContext {
+  return {
+    user: null,
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: {} as TrpcContext["res"],
+  };
+}
+
+function createMemberContext(): TrpcContext {
+  return {
+    user: { id: 987654, openId: "test-member", name: "Test member", email: null, loginMethod: "test", role: "user", createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: {} as TrpcContext["res"],
+  };
+}
+
+describe("protected procedures", () => {
+  it("rejects unauthenticated Club management", async () => {
+    const caller = appRouter.createCaller(createGuestContext());
+    await expect(caller.clubs.mine()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.clubs.join({ clubId: "club-12345678" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.clubs.leave({ clubId: "club-12345678" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.clubs.challenge({ challengerClubId: "club-12345678", challengedClubId: "club-87654321", scheduledAt: null })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.clubs.respondChallenge({ challengeId: "challenge-12345678", decision: "accepted" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("rejects unauthenticated table and chat mutations", async () => {
+    const caller = appRouter.createCaller(createGuestContext());
+    await expect(caller.tables.quickMatch()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.chat.send({ channel: "lobby", channelId: "global", body: "Hello table" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("rejects an authenticated non-owner from changing a Club role", async () => {
+    const caller = appRouter.createCaller(createMemberContext());
+    await expect(caller.clubs.updateMemberRole({ clubId: "club-12345678", memberUserId: 987655, role: "officer" })).rejects.toThrow("Only the Club owner can change roles");
+  });
+});

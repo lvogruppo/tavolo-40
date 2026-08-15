@@ -123,6 +123,16 @@ export const gameSeats = mysqlTable(
   ]
 );
 
+export const matchmakingQueue = mysqlTable(
+  "matchmaking_queue",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    userId: int("userId").notNull(),
+    joinedAt: bigint("joinedAt", { mode: "number" }).notNull(),
+  },
+  table => [uniqueIndex("matchmaking_queue_user_unique").on(table.userId), index("matchmaking_queue_joined_idx").on(table.joinedAt)]
+);
+
 export const gameStatuses = ["active", "finished", "abandoned", "timed_out"] as const;
 
 export const games = mysqlTable(

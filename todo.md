@@ -21,7 +21,7 @@
 - [ ] Implementare creazione, adesione e gestione dei club con leaderboard dedicata e sfide tra club.
 - [x] Implementare area tornei ed eventi con iscrizioni e bracket a eliminazione diretta.
 - [x] Aggiungere test unitari per motore di gioco, punteggio, validazione delle combinazioni e logica dei tornei.
-- [ ] Aggiungere test delle procedure protette e dei flussi essenziali del backend.
+- [x] Aggiungere test delle procedure protette e dei flussi essenziali del backend.
 - [ ] Verificare layout desktop e mobile, accessibilità della tastiera, contrasto, stati vuoti e messaggi di errore.
 - [x] Aggiornare metadati, canonical dinamici e manifest per la futura installabilità mobile.
 - [ ] Salvare un checkpoint finale e consegnare il collegamento al progetto con roadmap Android/iOS.
@@ -49,3 +49,8 @@
 - [x] Collegare `clubMemberships.contributionPoints` e `clubs.totalPoints` a eventi reali verificabili, a partire dalle partite practice concluse.
 - [ ] Completare i feedback ed error states dell’interfaccia Club per uscita, cambio ruolo e trasferimento ownership.
 - [ ] Verificare tecnicamente e visivamente i messaggi di successo ed errore di uscita, cambio ruolo e trasferimento proprietà dei Club.
+- [x] Verificare l’esecuzione dei test delle procedure protette e aggiungere almeno un caso autorizzato o forbidden per un flusso backend essenziale.
+- [ ] Aggiungere test backend per `clubs.join` e `clubs.leave` con casi di successo e fallimento, e per `clubs.challenge`/`clubs.respondChallenge` con permessi validi e negati.
+- [ ] Far usare al matchmaking rapido i tavoli pubblici con posti liberi prima di creare un nuovo tavolo dalla coda.
+- [ ] Aggiungere uscita dalla coda, feedback di successo/errore e pulizia dello stato del matchmaking in lobby.
+- [ ] Verificare il flusso matchmaking nel browser e aggiungere test backend mirati per coda, assegnazione posti e creazione tavolo.

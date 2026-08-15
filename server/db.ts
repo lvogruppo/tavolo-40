@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { clubChallenges, clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, messages, playerAchievements, playerStats, profiles, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
+import { clubChallenges, clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, matchmakingQueue, messages, playerAchievements, playerStats, profiles, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { nanoid } from "nanoid";
 import { buildEliminationBracket } from "../shared/tournamentBracket";
@@ -140,13 +140,40 @@ export async function joinLobbyTable(userId: number, tableId: string) {
 export async function quickMatch(userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const waiting = await db.select({ id: gameTables.id }).from(gameTables).where(eq(gameTables.status, "waiting")).orderBy(asc(gameTables.createdAt)).limit(30);
-  for (const table of waiting) {
+  const activeSeat = (await db.select({ tableId: gameSeats.tableId, status: gameTables.status }).from(gameSeats).innerJoin(gameTables, eq(gameSeats.tableId, gameTables.id)).where(eq(gameSeats.userId, userId)).limit(1))[0];
+  if (activeSeat) return { tableId: activeSeat.tableId, status: activeSeat.status, alreadySeated: true, queued: false, position: undefined };
+  const existing = (await db.select().from(matchmakingQueue).where(eq(matchmakingQueue.userId, userId)).limit(1))[0];
+  const waitingTables = await db.select({ id: gameTables.id }).from(gameTables).where(eq(gameTables.status, "waiting")).orderBy(asc(gameTables.createdAt)).limit(30);
+  for (const table of waitingTables) {
     const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, table.id));
-    if (seats.length < 4 && !seats.some(seat => seat.userId === userId)) return joinLobbyTable(userId, table.id);
+    if (seats.length < 4 && !seats.some(seat => seat.userId === userId)) {
+      if (existing) await db.delete(matchmakingQueue).where(eq(matchmakingQueue.userId, userId));
+      const joined = await joinLobbyTable(userId, table.id);
+      return { ...joined, queued: false, position: undefined };
+    }
   }
-  const created = await createLobbyTable(userId, "public_2v2");
-  return { tableId: created.id, status: "waiting" as const, alreadySeated: false, created: true };
+  if (!existing) await db.insert(matchmakingQueue).values({ userId, joinedAt: Date.now() });
+  const queue = await db.select().from(matchmakingQueue).orderBy(asc(matchmakingQueue.joinedAt)).limit(4);
+  const position = queue.findIndex(entry => entry.userId === userId) + 1;
+  if (queue.length < 4) return { tableId: null, status: "queued" as const, position, queued: true };
+  const now = Date.now();
+  const tableId = nanoid(14);
+  const players = queue.map(entry => entry.userId);
+  const profilesByUser = await Promise.all(players.map(async playerId => ({ playerId, overview: await getOrCreatePlayerOverview(playerId) })));
+  await db.insert(gameTables).values({ id: tableId, mode: "public_2v2", status: "in_progress", phase: "draw", hostUserId: players[0], state: { version: 0, seatsFilled: 4, mode: "classic_pairs", queueMatch: true }, createdAt: now, updatedAt: now, startedAt: now });
+  const positions = ["north", "east", "south", "west"] as const;
+  const teams = { north: "a", east: "b", south: "a", west: "b" } as const;
+  await db.insert(gameSeats).values(profilesByUser.map(({ playerId, overview }, index) => ({ tableId, userId: playerId, displayName: overview.profile.nickname, position: positions[index], team: teams[positions[index]], status: "ready" as const, updatedAt: now })));
+  await db.insert(games).values({ id: nanoid(14), tableId, status: "active", startedAt: now, finalState: { mode: "classic_pairs", stateVersion: 0 } });
+  for (const playerId of players) await db.delete(matchmakingQueue).where(eq(matchmakingQueue.userId, playerId));
+  return { tableId, status: "in_progress" as const, position: 0, queued: false, matched: true };
+}
+
+export async function leaveMatchmakingQueue(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.delete(matchmakingQueue).where(eq(matchmakingQueue.userId, userId));
+  return { success: true } as const;
 }
 
 function slugify(value: string) { return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 50) || "club"; }
