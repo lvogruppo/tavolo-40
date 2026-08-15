@@ -118,6 +118,38 @@ export async function getTableRoom(userId: number, tableId: string) {
   return { table, seats, game };
 }
 
+export async function finalizeMultiplayerGame(actorUserId: number, input: { tableId: string; teamAScore: number; teamBScore: number }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, input.tableId)).limit(1))[0];
+  if (!table || table.status !== "in_progress") throw new Error("Active table not found");
+  if (table.hostUserId !== actorUserId) throw new Error("Only the table host can finalize this game");
+  const game = (await db.select().from(games).where(and(eq(games.tableId, input.tableId), eq(games.status, "active"))).orderBy(desc(games.startedAt)).limit(1))[0];
+  if (!game) throw new Error("Active game not found");
+  const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, input.tableId));
+  if (seats.length !== 4) throw new Error("A 2v2 game requires four seated players");
+  const now = Date.now();
+  const winningTeam = input.teamAScore === input.teamBScore ? null : input.teamAScore > input.teamBScore ? "a" : "b" as const;
+  await db.update(games).set({ status: "finished", winningTeam, teamAScore: input.teamAScore, teamBScore: input.teamBScore, finishedAt: now, finalState: { source: "host_finalized", stateVersion: table.stateVersion } }).where(eq(games.id, game.id));
+  await db.update(gameTables).set({ status: "finished", phase: "complete", finishedAt: now, updatedAt: now, stateVersion: table.stateVersion + 1, state: { ...table.state, completed: true, scores: { a: input.teamAScore, b: input.teamBScore } } }).where(eq(gameTables.id, input.tableId));
+  await db.update(gameSeats).set({ status: "left", updatedAt: now }).where(eq(gameSeats.tableId, input.tableId));
+  for (const seat of seats) {
+    if (!seat.userId || seat.isAi) continue;
+    const overview = await getOrCreatePlayerOverview(seat.userId);
+    const teamScore = seat.team === "a" ? input.teamAScore : input.teamBScore;
+    const won = winningTeam === seat.team;
+    const drawn = winningTeam === null;
+    const next = { gamesPlayed: overview.stats.gamesPlayed + 1, wins: overview.stats.wins + (won ? 1 : 0), losses: overview.stats.losses + (!won && !drawn ? 1 : 0), draws: overview.stats.draws + (drawn ? 1 : 0), totalPoints: overview.stats.totalPoints + teamScore, bestScore: Math.max(overview.stats.bestScore, teamScore), experience: overview.stats.experience + 25 + (won ? 25 : 0), level: Math.max(1, Math.floor((overview.stats.experience + 25 + (won ? 25 : 0)) / 250) + 1), currentStreak: won ? overview.stats.currentStreak + 1 : 0, bestStreak: won ? Math.max(overview.stats.bestStreak, overview.stats.currentStreak + 1) : overview.stats.bestStreak, updatedAt: now };
+    await db.update(playerStats).set(next).where(eq(playerStats.userId, seat.userId));
+    const memberships = await db.select({ clubId: clubMemberships.clubId, contributionPoints: clubMemberships.contributionPoints, totalPoints: clubs.totalPoints }).from(clubMemberships).innerJoin(clubs, eq(clubMemberships.clubId, clubs.id)).where(eq(clubMemberships.userId, seat.userId));
+    for (const membership of memberships) {
+      await db.update(clubMemberships).set({ contributionPoints: membership.contributionPoints + teamScore }).where(and(eq(clubMemberships.clubId, membership.clubId), eq(clubMemberships.userId, seat.userId)));
+      await db.update(clubs).set({ totalPoints: membership.totalPoints + teamScore, updatedAt: now }).where(eq(clubs.id, membership.clubId));
+    }
+  }
+  return { gameId: game.id, winningTeam, teamAScore: input.teamAScore, teamBScore: input.teamBScore };
+}
+
 export async function joinLobbyTable(userId: number, tableId: string) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");

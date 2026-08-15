@@ -3,7 +3,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { createClub, createClubChallenge, createLobbyTable, createTournament, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getTableRoom, joinClub, joinLobbyTable, leaveClub, leaveMatchmakingQueue, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
+import { createClub, createClubChallenge, createLobbyTable, createTournament, finalizeMultiplayerGame, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getTableRoom, joinClub, joinLobbyTable, leaveClub, leaveMatchmakingQueue, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -30,6 +30,7 @@ export const appRouter = router({
     join: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => joinLobbyTable(ctx.user.id, input.tableId)),
     quickMatch: protectedProcedure.mutation(({ ctx }) => quickMatch(ctx.user.id)),
     leaveQueue: protectedProcedure.mutation(({ ctx }) => leaveMatchmakingQueue(ctx.user.id)),
+    finalize: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36), teamAScore: z.number().int().min(-1000).max(5000), teamBScore: z.number().int().min(-1000).max(5000) })).mutation(({ ctx, input }) => finalizeMultiplayerGame(ctx.user.id, input)),
   }),
   clubs: router({
     list: publicProcedure.query(() => listClubs()),

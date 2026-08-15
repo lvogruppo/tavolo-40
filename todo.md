@@ -54,3 +54,6 @@
 - [ ] Far usare al matchmaking rapido i tavoli pubblici con posti liberi prima di creare un nuovo tavolo dalla coda.
 - [ ] Aggiungere uscita dalla coda, feedback di successo/errore e pulizia dello stato del matchmaking in lobby.
 - [ ] Verificare il flusso matchmaking nel browser e aggiungere test backend mirati per coda, assegnazione posti e creazione tavolo.
+- [ ] Persistire la conclusione delle partite multiplayer 2v2 aggiornando `games`, `game_seats` e `player_stats` dal risultato finale autorevole.
+- [ ] Aggiungere alla sala tavolo un’azione protetta del proprietario per registrare il risultato finale 2v2 e chiudere lo stato condiviso.
+- [ ] Aggiungere test backend per la persistenza della chiusura partita nei flussi practice e multiplayer, inclusi aggiornamenti di `game_seats` e statistiche.
