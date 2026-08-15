@@ -44,3 +44,16 @@ Il classificatore assegna “pulito” a una sequenza senza matte oppure con la 
 Tavolo 40 userà un nome, una palette, un logo, testi, icone, layout, asset illustrativi e microcopy **creati da zero**. Il sito citato dall’utente è utilizzato esclusivamente come ispirazione funzionale ad alto livello; non saranno riutilizzati marchi, schermate, immagini, testi, suoni, URL, database, né elementi distintivi dell’interfaccia.
 
 La piattaforma includerà una pagina “Regole” e presenterà il regolamento come variante dell’app, con attribuzione alla fonte consultata nella documentazione interna. Prima del rilascio commerciale, dovrà essere previsto un controllo legale indipendente delle denominazioni, della disciplina dei tornei, del regolamento pubblicato e dei requisiti di privacy per i mercati target.
+
+## Analisi statica del pacchetto di riferimento fornito dall’utente
+
+L’eseguibile ricevuto è stato ispezionato **senza mai avviarlo**. L’analisi ha identificato un installer Windows Inno Setup che contiene un client Unity desktop; sono stati consultati soltanto metadati PE, manifesto, elenco dei file installati, configurazioni testuali e un catalogo privato di texture. Non sono stati decompilati né riutilizzati codice, database, testi, audio, modelli, immagini, loghi o altri asset del riferimento.
+
+| Riscontro tecnico | Interpretazione ammessa | Decisione per Tavolo 40 |
+| --- | --- | --- |
+| Client desktop Unity con moduli UI e rete | Il prodotto di riferimento è un’applicazione interattiva con interfaccia di gioco dedicata. | Tavolo 40 resta una web app responsive, con un’architettura separata e idonea a una futura app mobile. |
+| Presenza di una schermata di accesso e di un controllo impostazioni tra le poche texture individuate | Un percorso iniziale breve e una configurazione facilmente raggiungibile sono pattern UX generici. | Mantenere la CTA primaria, onboarding profilo e selettore lingua/accessibilità compatti nell’header, con componenti originali. |
+| Poche texture di sistema e asset visivi riconoscibili | L’identità del riferimento è fortemente dipendente da propri asset e trattamento grafico. | Non riutilizzare colori, pulsanti circolari, immagini, testi, layout o linguaggio visivo individuato; la direzione editoriale verde bosco/pergamena di Tavolo 40 rimane indipendente. |
+| File Unity per gestione UI, localizzazione e richieste web | Le aree attese in un gioco sociale includono impostazioni, localizzazione e contenuti online. | Priorità a localizzazione IT/EN/ES/PT, profilo, lobby, inviti, Club, tornei e sicurezza delle chat già previste nel backlog. |
+
+> L’unico apprendimento trasferito è di natura **astratta**: una piattaforma di carte sociale beneficia di una prima azione chiara, impostazioni subito raggiungibili e separazione tra gioco, community e account. Tavolo 40 implementerà questi principi con un design system, testi, asset, logica e flussi propri.

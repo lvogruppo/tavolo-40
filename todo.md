@@ -37,3 +37,5 @@
 - [ ] Implementare una coda di matchmaking pubblico con assegnazione automatica dei posti ai tavoli disponibili.
 - [x] Aggiungere un flag persistente di completamento onboarding e un flusso post-login guidato fino al salvataggio iniziale di nickname e avatar.
 - [x] Applicare un gate di onboarding globale che reindirizzi gli utenti autenticati ma non configurati al profilo prima di accedere alle route principali.
+- [x] Analizzare staticamente l’eseguibile di riferimento senza avviarlo e documentare soltanto pattern funzionali astratti, escludendo codice, asset, testi, marchi e segni distintivi.
+- [x] Convertire le osservazioni non protette dell’analisi in una proposta di miglioramenti originali per Tavolo 40.
