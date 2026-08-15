@@ -37,6 +37,11 @@ describe("protected procedures", () => {
     await expect(caller.chat.send({ channel: "lobby", channelId: "global", body: "Hello table" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
+  it("rejects unauthenticated tournament result reporting", async () => {
+    const caller = appRouter.createCaller(createGuestContext());
+    await expect(caller.tournaments.reportMatch({ matchId: "match-12345678", winnerParticipantId: "team-12345678" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
   it("rejects an authenticated non-owner from changing a Club role", async () => {
     const caller = appRouter.createCaller(createMemberContext());
     await expect(caller.clubs.updateMemberRole({ clubId: "club-12345678", memberUserId: 987655, role: "officer" })).rejects.toThrow("Only the Club owner can change roles");
