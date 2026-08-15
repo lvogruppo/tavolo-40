@@ -60,3 +60,5 @@
 - [ ] Persistire la conclusione delle partite multiplayer 2v2 aggiornando `games`, `game_seats` e `player_stats` dal risultato finale autorevole.
 - [ ] Aggiungere alla sala tavolo un’azione protetta del proprietario per registrare il risultato finale 2v2 e chiudere lo stato condiviso.
 - [ ] Aggiungere test backend per la persistenza della chiusura partita nei flussi practice e multiplayer, inclusi aggiornamenti di `game_seats` e statistiche.
+- [ ] Localizzare stati dinamici delle sfide Club e messaggi hardcoded nei layout condivisi realmente raggiungibili.
+- [ ] Eseguire una scansione finale delle superfici attive e verificare visivamente il selettore lingua nelle viste principali.

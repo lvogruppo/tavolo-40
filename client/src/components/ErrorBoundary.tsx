@@ -11,6 +11,13 @@ interface State {
   error: Error | null;
 }
 
+const errorCopy = {
+  it: { title: "Si è verificato un errore inatteso.", reload: "Ricarica la pagina" },
+  en: { title: "An unexpected error occurred.", reload: "Reload page" },
+  es: { title: "Se produjo un error inesperado.", reload: "Recargar la página" },
+  pt: { title: "Ocorreu um erro inesperado.", reload: "Recarregar a página" },
+} as const;
+
 class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
@@ -23,6 +30,8 @@ class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      const stored = typeof window !== "undefined" ? window.localStorage.getItem("tavolo40-locale") : "it";
+      const copy = errorCopy[stored === "en" || stored === "es" || stored === "pt" ? stored : "it"];
       return (
         <div className="flex items-center justify-center min-h-screen p-8 bg-background">
           <div className="flex flex-col items-center w-full max-w-2xl p-8">
@@ -31,7 +40,7 @@ class ErrorBoundary extends Component<Props, State> {
               className="text-destructive mb-6 flex-shrink-0"
             />
 
-            <h2 className="text-xl mb-4">An unexpected error occurred.</h2>
+            <h2 className="text-xl mb-4">{copy.title}</h2>
 
             <div className="p-4 w-full rounded bg-muted overflow-auto mb-6">
               <pre className="text-sm text-muted-foreground whitespace-break-spaces">
@@ -48,7 +57,7 @@ class ErrorBoundary extends Component<Props, State> {
               )}
             >
               <RotateCcw size={16} />
-              Reload Page
+              {copy.reload}
             </button>
           </div>
         </div>
