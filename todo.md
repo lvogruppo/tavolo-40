@@ -19,7 +19,7 @@
 - [x] Implementare inviti ad amici mediante link condivisibili, con gestione di validità e posti disponibili.
 - [x] Implementare chat testuale di tavolo, lobby e club con autorizzazioni appropriate.
 - [ ] Implementare creazione, adesione e gestione dei club con leaderboard dedicata e sfide tra club.
-- [ ] Implementare area tornei ed eventi con iscrizioni e bracket a eliminazione diretta.
+- [x] Implementare area tornei ed eventi con iscrizioni e bracket a eliminazione diretta.
 - [x] Aggiungere test unitari per motore di gioco, punteggio, validazione delle combinazioni e logica dei tornei.
 - [ ] Aggiungere test delle procedure protette e dei flussi essenziali del backend.
 - [ ] Verificare layout desktop e mobile, accessibilità della tastiera, contrasto, stati vuoti e messaggi di errore.

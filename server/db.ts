@@ -331,6 +331,30 @@ export async function listTournamentBracket(tournamentId: string) {
   return matches.map(match => ({ ...match, participantAName: match.participantAId ? names.get(match.participantAId) ?? null : null, participantBName: match.participantBId ? names.get(match.participantBId) ?? null : null }));
 }
 
+export async function reportTournamentMatchResult(userId: number, input: { matchId: string; winnerParticipantId: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const match = (await db.select().from(tournamentMatches).where(eq(tournamentMatches.id, input.matchId)).limit(1))[0];
+  if (!match || match.status !== "ready") throw new Error("Match is not ready for a result");
+  if (input.winnerParticipantId !== match.participantAId && input.winnerParticipantId !== match.participantBId) throw new Error("Winner must be one of the scheduled teams");
+  const tournament = (await db.select().from(tournaments).where(eq(tournaments.id, match.tournamentId)).limit(1))[0];
+  if (!tournament || tournament.organizerUserId !== userId) throw new Error("Only the tournament organizer can record results");
+  const now = Date.now();
+  await db.update(tournamentMatches).set({ winnerParticipantId: input.winnerParticipantId, status: "completed", completedAt: now }).where(eq(tournamentMatches.id, match.id));
+  const nextRound = match.roundNumber + 1;
+  const nextSlot = Math.ceil(match.slotNumber / 2);
+  const next = (await db.select().from(tournamentMatches).where(and(eq(tournamentMatches.tournamentId, match.tournamentId), eq(tournamentMatches.roundNumber, nextRound), eq(tournamentMatches.slotNumber, nextSlot))).limit(1))[0];
+  if (!next) {
+    await db.update(tournaments).set({ status: "completed", updatedAt: now }).where(eq(tournaments.id, match.tournamentId));
+    return { championParticipantId: input.winnerParticipantId, completed: true } as const;
+  }
+  const winnerIsA = match.slotNumber % 2 === 1;
+  const participantAId = winnerIsA ? input.winnerParticipantId : next.participantAId;
+  const participantBId = winnerIsA ? next.participantBId : input.winnerParticipantId;
+  await db.update(tournamentMatches).set({ participantAId, participantBId, status: participantAId && participantBId ? "ready" : "pending" }).where(eq(tournamentMatches.id, next.id));
+  return { championParticipantId: null, completed: false } as const;
+}
+
 type ChatChannel = "lobby" | "table" | "club" | "tournament";
 
 async function assertChannelAccess(userId: number, channel: ChatChannel, channelId: string) {

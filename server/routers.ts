@@ -3,7 +3,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { createClub, createClubChallenge, createLobbyTable, createTournament, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getTableRoom, joinClub, joinLobbyTable, leaveClub, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
+import { createClub, createClubChallenge, createLobbyTable, createTournament, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getTableRoom, joinClub, joinLobbyTable, leaveClub, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -49,6 +49,7 @@ export const appRouter = router({
     register: protectedProcedure.input(z.object({ tournamentId: z.string().min(8).max(36), teamName: z.string().trim().min(3).max(64) })).mutation(({ ctx, input }) => registerTournamentTeam(ctx.user.id, input.tournamentId, input.teamName)),
     generateBracket: protectedProcedure.input(z.object({ tournamentId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => generateTournamentBracket(ctx.user.id, input.tournamentId)),
     bracket: publicProcedure.input(z.object({ tournamentId: z.string().min(8).max(36) })).query(({ input }) => listTournamentBracket(input.tournamentId)),
+    reportMatch: protectedProcedure.input(z.object({ matchId: z.string().min(8).max(36), winnerParticipantId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => reportTournamentMatchResult(ctx.user.id, input)),
   }),
   chat: router({
     list: protectedProcedure.input(z.object({ channel: z.enum(["lobby", "table", "club", "tournament"]), channelId: z.string().min(1).max(64) })).query(({ ctx, input }) => listMessages(ctx.user.id, input.channel, input.channelId)),
