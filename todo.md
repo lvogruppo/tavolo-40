@@ -4,7 +4,7 @@
 - [x] Documentare le regole supportate del Burraco: composizione del mazzo, turno, aperture, scale, tris, pozzetto, chiusura, burraco pulito/sporco e punteggio.
 - [x] Definire il modello dati per profili, statistiche, tavoli, partite, mosse, inviti, club, messaggi, tornei e iscrizioni.
 - [ ] Predisporre la localizzazione completa per italiano, inglese, spagnolo e portoghese con selettore lingua compatto nell’header.
-- [ ] Definire il design system premium mobile-first: palette, tipografia, spaziatura, stati interattivi, accessibilità e motion ridotto.
+- [x] Definire il design system premium mobile-first: palette, tipografia, spaziatura, stati interattivi, accessibilità e motion ridotto.
 - [x] Creare una landing page originale con presentazione, call-to-action, modalità di gioco e supporto alle quattro lingue.
 - [x] Configurare autenticazione e onboarding per la personalizzazione del profilo con nickname e avatar.
 - [x] Creare dashboard profilo con statistiche, livello, badge e storico partite.
