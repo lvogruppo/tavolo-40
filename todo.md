@@ -43,3 +43,9 @@
 - [x] Aggiungere un accesso universale e originale a lingua e profilo, disponibile nelle aree non di gioco senza alterare il tavolo interattivo.
 - [x] Esporre nella Community le sfide tra Club con ruoli responsabili, proposte, risposte e stato persistente.
 - [x] Limitare l’elenco delle sfide agli utenti autorizzati del Club e visualizzare avversario, stato e data programmata in ogni riga.
+- [ ] Implementare gestione completa dei Club: ruoli owner/officer/member modificabili, trasferimento ownership e uscita sicura del proprietario.
+- [ ] Aggiungere una leaderboard dedicata per ogni Club con membri, contributi/punti e relativa UI consultabile.
+- [ ] Aggiungere test backend per i flussi Club protetti: join/leave, challenge propose/respond e permessi di gestione ruoli.
+- [x] Collegare `clubMemberships.contributionPoints` e `clubs.totalPoints` a eventi reali verificabili, a partire dalle partite practice concluse.
+- [ ] Completare i feedback ed error states dell’interfaccia Club per uscita, cambio ruolo e trasferimento ownership.
+- [ ] Verificare tecnicamente e visivamente i messaggi di successo ed errore di uscita, cambio ruolo e trasferimento proprietà dei Club.

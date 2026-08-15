@@ -6,6 +6,7 @@ import { attachToMeld, cardDisplay, cardPoints, closeHand, createDemoState, disc
 import { useLocale } from "@/contexts/LocaleContext";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import { practiceCopy } from "@/lib/practiceLocale";
 
 const positionNames = { north: "You", east: "Elena", south: "Rui", west: "Sofia" } as const;
 
@@ -25,13 +26,14 @@ function botTurn(state: ClassicPairsState) {
 }
 
 export default function Play() {
-  const { copy } = useLocale();
+  const { copy, locale } = useLocale();
+  const pc = practiceCopy[locale];
   const { isAuthenticated } = useAuth();
   const recordResult = trpc.practice.record.useMutation();
   const [state, setState] = useState<ClassicPairsState>(() => createDemoState());
   const [selected, setSelected] = useState<string[]>([]);
-  const [notice, setNotice] = useState("Welcome to the practice table. Draw a card to begin.");
-  const [turnHistory, setTurnHistory] = useState<string[]>(["Practice table opened · your turn"]);
+  const [notice, setNotice] = useState(pc.welcome);
+  const [turnHistory, setTurnHistory] = useState<string[]>([pc.welcome]);
   const activeIsPlayer = state.activePosition === "north";
   const playerHand = state.hands.north;
   const discard = state.discardPile[state.discardPile.length - 1];
@@ -43,10 +45,10 @@ export default function Play() {
       try {
         setState(current => (current.activePosition === "north" || current.phase !== "draw" ? current : botTurn(current)));
         const name = positionNames[state.activePosition];
-        setNotice(`${name} completed a turn.`);
+        setNotice(`${name} ${pc.completed}`);
         setTurnHistory(current => [`${name} drew and discarded`, ...current].slice(0, 5));
       } catch {
-        setNotice("The practice round reached the end of its draw pile.");
+        setNotice(pc.endPile);
       }
     }, 850);
     return () => window.clearTimeout(timer);
@@ -58,14 +60,14 @@ export default function Play() {
     if (!activeIsPlayer || state.phase !== "play") return;
     setSelected(current => current.includes(cardId) ? current.filter(id => id !== cardId) : [...current, cardId]);
   };
-  const draw = () => { try { setState(current => drawCard(current)); setNotice("Card drawn. Open a meld or choose one card to discard."); setTurnHistory(current => ["You drew from the stock", ...current].slice(0, 5)); } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to draw."); } };
-  const takeDiscard = () => { try { setState(current => takeDiscardPile(current)); setNotice("You took the whole discard pile."); setTurnHistory(current => ["You took the discard pile", ...current].slice(0, 5)); } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to take the pile."); } };
-  const openSelectedMeld = () => { try { setState(current => openMeld(current, selected)); setTurnHistory(current => [`You opened a ${selected.length}-card meld`, ...current].slice(0, 5)); setSelected([]); setNotice("Valid meld opened for your partnership."); } catch (error) { setNotice(error instanceof Error ? error.message : "That meld is not valid."); } };
-  const attachSelected = () => { const target = state.melds.a[0]; if (!target) { setNotice("Open a first meld before attaching cards."); return; } try { setState(current => attachToMeld(current, target.id, selected)); setTurnHistory(current => [`You attached ${selected.length} card${selected.length === 1 ? "" : "s"} to a meld`, ...current].slice(0, 5)); setSelected([]); setNotice("Cards attached to your partnership’s meld."); } catch (error) { setNotice(error instanceof Error ? error.message : "Those cards cannot be attached."); } };
-  const takeReserve = () => { try { setState(current => takePozzetto(current)); setTurnHistory(current => ["Your partnership took the reserve", ...current].slice(0, 5)); setNotice("Reserve taken. Continue your play with the new hand."); } catch (error) { setNotice(error instanceof Error ? error.message : "The reserve cannot be taken yet."); } };
-  const closeSelected = () => { if (selected.length !== 1) { setNotice("Select your final non-wild discard to close."); return; } try { const playerScore = scoreTeam({ melds: state.melds.a, remainingCards: [], hasTakenPozzetto: state.takenPozzetto.a, closed: true }).total; const opponentScore = scoreTeam({ melds: state.melds.b, remainingCards: [...state.hands.east, ...state.hands.west], hasTakenPozzetto: state.takenPozzetto.b, closed: false }).total; setState(current => closeHand(current, selected[0])); setSelected([]); setTurnHistory(current => ["You closed the hand", ...current].slice(0, 5)); setNotice(`Hand closed · ${playerScore} to ${opponentScore}.`); if (isAuthenticated) recordResult.mutate({ playerScore, opponentScore }); } catch (error) { setNotice(error instanceof Error ? error.message : "Closing is not available."); } };
-  const discardSelected = () => { if (selected.length !== 1) { setNotice("Select exactly one card to discard."); return; } try { const discarded = playerHand.find(card => card.id === selected[0]); setState(current => discardCard(current, selected[0])); setTurnHistory(current => [`You discarded ${discarded ? cardDisplay(discarded).label + cardDisplay(discarded).suit : "a card"}`, ...current].slice(0, 5)); setSelected([]); setNotice("Card discarded. Your partners are thinking."); } catch (error) { setNotice(error instanceof Error ? error.message : "Unable to discard."); } };
-  const reset = () => { setState(createDemoState()); setSelected([]); setTurnHistory(["Practice table restarted · your turn"]); setNotice("A fresh Classic Pairs practice table is ready."); };
+  const draw = () => { try { setState(current => drawCard(current)); setNotice(pc.drawNotice); setTurnHistory(current => [pc.drawNotice, ...current].slice(0, 5)); } catch (error) { setNotice(error instanceof Error ? error.message : pc.unavailable); } };
+  const takeDiscard = () => { try { setState(current => takeDiscardPile(current)); setNotice(pc.takeNotice); setTurnHistory(current => [pc.takeNotice, ...current].slice(0, 5)); } catch (error) { setNotice(error instanceof Error ? error.message : pc.unavailable); } };
+  const openSelectedMeld = () => { try { setState(current => openMeld(current, selected)); setTurnHistory(current => [pc.openedNotice, ...current].slice(0, 5)); setSelected([]); setNotice(pc.openedNotice); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidMeld); } };
+  const attachSelected = () => { const target = state.melds.a[0]; if (!target) { setNotice(pc.invalidAttach); return; } try { setState(current => attachToMeld(current, target.id, selected)); setTurnHistory(current => [pc.attachNotice, ...current].slice(0, 5)); setSelected([]); setNotice(pc.attachNotice); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidAttach); } };
+  const takeReserve = () => { try { setState(current => takePozzetto(current)); setTurnHistory(current => [pc.reserveNotice, ...current].slice(0, 5)); setNotice(pc.reserveNotice); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidReserve); } };
+  const closeSelected = () => { if (selected.length !== 1) { setNotice(pc.closeSelect); return; } try { const playerScore = scoreTeam({ melds: state.melds.a, remainingCards: [], hasTakenPozzetto: state.takenPozzetto.a, closed: true }).total; const opponentScore = scoreTeam({ melds: state.melds.b, remainingCards: [...state.hands.east, ...state.hands.west], hasTakenPozzetto: state.takenPozzetto.b, closed: false }).total; setState(current => closeHand(current, selected[0])); setSelected([]); setTurnHistory(current => [pc.closeNotice, ...current].slice(0, 5)); setNotice(`${pc.closeNotice} · ${playerScore} — ${opponentScore}.`); if (isAuthenticated) recordResult.mutate({ playerScore, opponentScore }); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidClose); } };
+  const discardSelected = () => { if (selected.length !== 1) { setNotice(pc.discardSelect); return; } try { setState(current => discardCard(current, selected[0])); setTurnHistory(current => [pc.discardNotice, ...current].slice(0, 5)); setSelected([]); setNotice(pc.discardNotice); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidDiscard); } };
+  const reset = () => { setState(createDemoState()); setSelected([]); setTurnHistory([pc.resetNotice]); setNotice(pc.resetNotice); };
 
   return <main className="game-shell">
     <header className="game-header"><Link href="/" className="game-back"><ChevronLeft size={17} />Tavolo 40</Link><div className="game-mode"><Sparkles size={15} />Classic Pairs · Practice with AI</div><div className="game-actions"><Link href="/rules"><CircleHelp size={17} /> Rules</Link><button type="button" onClick={reset}><RotateCcw size={17} /> Reset</button></div></header>

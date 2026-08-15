@@ -187,6 +187,16 @@ export async function joinClub(userId: number, clubId: string) {
   return { success: true } as const;
 }
 
+export async function leaveClub(userId: number, clubId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const membership = await getClubMembership(userId, clubId);
+  if (!membership) throw new Error("Club membership required");
+  if (membership.role === "owner") throw new Error("Club owners must transfer ownership before leaving");
+  await db.delete(clubMemberships).where(and(eq(clubMemberships.clubId, clubId), eq(clubMemberships.userId, userId)));
+  return { success: true } as const;
+}
+
 async function getClubMembership(userId: number, clubId: string) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
@@ -202,6 +212,43 @@ async function assertClubMember(userId: number, clubId: string) {
 async function assertClubManager(userId: number, clubId: string) {
   const membership = await assertClubMember(userId, clubId);
   if (!membership || (membership.role !== "owner" && membership.role !== "officer")) throw new Error("Club manager permission required");
+}
+
+export async function listClubMembers(userId: number, clubId: string) {
+  await assertClubMember(userId, clubId);
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({ userId: clubMemberships.userId, role: clubMemberships.role, contributionPoints: clubMemberships.contributionPoints, joinedAt: clubMemberships.joinedAt, name: users.name })
+    .from(clubMemberships)
+    .innerJoin(users, eq(clubMemberships.userId, users.id))
+    .where(eq(clubMemberships.clubId, clubId))
+    .orderBy(desc(clubMemberships.contributionPoints), asc(clubMemberships.joinedAt));
+}
+
+export async function updateClubMemberRole(actorUserId: number, input: { clubId: string; memberUserId: number; role: "officer" | "member" }) {
+  const actor = await getClubMembership(actorUserId, input.clubId);
+  if (actor?.role !== "owner") throw new Error("Only the Club owner can change roles");
+  const target = await getClubMembership(input.memberUserId, input.clubId);
+  if (!target) throw new Error("Club member not found");
+  if (target.role === "owner") throw new Error("Use ownership transfer for the Club owner");
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(clubMemberships).set({ role: input.role }).where(and(eq(clubMemberships.clubId, input.clubId), eq(clubMemberships.userId, input.memberUserId)));
+  return { success: true } as const;
+}
+
+export async function transferClubOwnership(actorUserId: number, input: { clubId: string; newOwnerUserId: number }) {
+  const actor = await getClubMembership(actorUserId, input.clubId);
+  if (actor?.role !== "owner") throw new Error("Only the Club owner can transfer ownership");
+  if (actorUserId === input.newOwnerUserId) throw new Error("Select another Club member");
+  const target = await getClubMembership(input.newOwnerUserId, input.clubId);
+  if (!target) throw new Error("New owner must already belong to the Club");
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(clubMemberships).set({ role: "owner" }).where(and(eq(clubMemberships.clubId, input.clubId), eq(clubMemberships.userId, input.newOwnerUserId)));
+  await db.update(clubMemberships).set({ role: "officer" }).where(and(eq(clubMemberships.clubId, input.clubId), eq(clubMemberships.userId, actorUserId)));
+  await db.update(clubs).set({ ownerUserId: input.newOwnerUserId, updatedAt: Date.now() }).where(eq(clubs.id, input.clubId));
+  return { success: true } as const;
 }
 
 export async function createClubChallenge(userId: number, input: { challengerClubId: string; challengedClubId: string; scheduledAt?: number | null }) {
@@ -339,6 +386,14 @@ export async function recordPracticeResult(userId: number, input: { playerScore:
   const overview = await getOrCreatePlayerOverview(userId);
   const nextStats = { gamesPlayed: overview.stats.gamesPlayed + 1, wins: overview.stats.wins + (won ? 1 : 0), losses: overview.stats.losses + (!won && !tied ? 1 : 0), draws: overview.stats.draws + (tied ? 1 : 0), totalPoints: overview.stats.totalPoints + input.playerScore, bestScore: Math.max(overview.stats.bestScore, input.playerScore), experience: overview.stats.experience + 25 + (won ? 25 : 0), level: Math.max(1, Math.floor((overview.stats.experience + 25 + (won ? 25 : 0)) / 250) + 1), currentStreak: won ? overview.stats.currentStreak + 1 : 0, bestStreak: won ? Math.max(overview.stats.bestStreak, overview.stats.currentStreak + 1) : overview.stats.bestStreak, updatedAt: now };
   await db.update(playerStats).set(nextStats).where(eq(playerStats.userId, userId));
+  const memberships = await db.select({ clubId: clubMemberships.clubId, contributionPoints: clubMemberships.contributionPoints, totalPoints: clubs.totalPoints })
+    .from(clubMemberships)
+    .innerJoin(clubs, eq(clubMemberships.clubId, clubs.id))
+    .where(eq(clubMemberships.userId, userId));
+  for (const membership of memberships) {
+    await db.update(clubMemberships).set({ contributionPoints: membership.contributionPoints + input.playerScore }).where(and(eq(clubMemberships.clubId, membership.clubId), eq(clubMemberships.userId, userId)));
+    await db.update(clubs).set({ totalPoints: membership.totalPoints + input.playerScore, updatedAt: now }).where(eq(clubs.id, membership.clubId));
+  }
   const badges = [
     ...(nextStats.gamesPlayed >= 1 ? ["first-hand"] : []),
     ...(nextStats.wins >= 5 ? ["five-wins"] : []),
