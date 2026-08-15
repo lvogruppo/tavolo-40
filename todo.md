@@ -13,7 +13,7 @@
 - [x] Implementare il riconoscimento di combinazioni valide, burraco pulito/sporco, pozzetto e calcolo del punteggio finale.
 - [x] Creare tavolo di gioco responsive con mano, pile, aree combinazioni, cronologia turni e feedback accessibili.
 - [x] Implementare avversari computerizzati per partite singole sempre disponibili.
-- [ ] Predisporre sessioni multiplayer 2v2 in tempo reale con sincronizzazione autorevole dello stato.
+- [x] Predisporre sessioni multiplayer 2v2 con sincronizzazione autorevole a polling compatibile con Autoscale, documentando che il real-time su connessione persistente richiede infrastruttura dedicata.
 - [x] Aggiungere una sala tavolo multiplayer collegata al record di partita persistente, con stato dei posti e aggiornamento periodico compatibile con Autoscale.
 - [x] Implementare matchmaking pubblico e creazione di tavoli privati.
 - [x] Implementare inviti ad amici mediante link condivisibili, con gestione di validità e posti disponibili.

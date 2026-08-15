@@ -17,7 +17,7 @@ type Dictionary = {
   rules: { reference: string; practice: string; eyebrow: string; titleA: string; titleB: string; intro: string; sections: { title: string; copy: string }[]; noteTitle: string; noteCopy: string; noteCta: string };
 };
 
-const dictionaries: Record<Locale, Dictionary> = {
+export const localeDictionaries: Record<Locale, Dictionary> = {
   it: {
     nav: { play: "Gioca", community: "Community", clubs: "Club", events: "Tornei", rules: "Regole", profile: "Profilo", leaderboard: "Classifica" },
     auth: { signIn: "Accedi", register: "Registrati", join: "Crea il tuo tavolo", greeting: "Bentornato" },
@@ -86,7 +86,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const value = useMemo(() => ({ locale, setLocale, copy: dictionaries[locale] }), [locale]);
+  const value = useMemo(() => ({ locale, setLocale, copy: localeDictionaries[locale] }), [locale]);
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 

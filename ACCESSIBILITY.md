@@ -17,6 +17,18 @@ Tavolo 40 usa controlli nativi per pulsanti, campi, select e navigazione. I coll
 
 Il percorso `/invite/invito-non-valido-000000000000` è stato verificato su viewport mobile **375 × 812**. Mostra una scheda leggibile di invito scaduto/non valido, spiega l’azione possibile e fornisce il collegamento “Browse public tables”; il comando universale per profilo e lingua rimane raggiungibile senza coprire la CTA.
 
+## Evidenza della revisione visuale corrente
+
+| Controllo | Evidenza raccolta | Esito |
+| --- | --- | --- |
+| Layout desktop | Acquisite schermate a 1280 × 720 delle route radice, Regole, Classifica, Lobby, Community, Profilo e invito non valido. Nella sessione corrente, il gate di onboarding reindirizza le aree protette al profilo: il comportamento è coerente con il flusso previsto. | Nessuna sovrapposizione o taglio rilevato nella schermata di onboarding e nella pagina invito. |
+| Layout mobile | Acquisite schermate a 375 × 812 per radice, profilo e invito non valido. Le metriche, i badge e lo storico si dispongono verticalmente; la CTA dell’invito resta leggibile e operabile. | Conforme alla resa mobile prevista per le superfici visualizzate. |
+| Focus e movimento | Scansione statica di `focus-visible` e `prefers-reduced-motion` nei fogli e componenti dell’interfaccia. | Sono presenti indicatori di focus e regole per la riduzione del movimento. |
+| Stati vuoti ed errore | Verificati visivamente lo storico e i badge vuoti del profilo, oltre all’invito non valido. I messaggi dinamici Club e torneo usano fallback localizzati. | Nessun dato fittizio o testo tecnico del backend è mostrato nelle superfici controllate. |
+| Selettore lingua pubblico | Cambio interattivo eseguito nella landing fra IT, EN, ES e PT; eseguito anche su invito non valido e lobby. Titoli, CTA, preview del tavolo, stato invito e stato vuoto della lobby si aggiornano senza ricariche o sovrapposizioni visibili. | Verificato per le superfici pubbliche. |
+
+> La revisione non sostituisce una prova end-to-end autenticata con quattro giocatori reali. I flussi Club, torneo, lobby e sala tavolo richiedono un profilo completato e dati reali, quindi restano soggetti al collaudo operativo indicato qui sotto.
+
 ## Controlli da svolgere prima di un rilascio pubblico
 
 Prima della pubblicazione è opportuno eseguire una verifica manuale con lettore di schermo su Safari/iOS e Chrome/Android, un controllo automatico con axe e test end-to-end autenticati su inviti, sala tavolo, chat, Club e tornei. Questi controlli richiedono account e tavoli reali e non vengono simulati nel progetto.
