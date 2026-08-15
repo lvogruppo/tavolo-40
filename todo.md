@@ -40,11 +40,13 @@
 - [x] Applicare un gate di onboarding globale che reindirizzi gli utenti autenticati ma non configurati al profilo prima di accedere alle route principali.
 - [x] Analizzare staticamente l’eseguibile di riferimento senza avviarlo e documentare soltanto pattern funzionali astratti, escludendo codice, asset, testi, marchi e segni distintivi.
 - [x] Convertire le osservazioni non protette dell’analisi in una proposta di miglioramenti originali per Tavolo 40.
+- [x] Analizzare la pagina pubblica concorrente fornita dall’utente e documentare soltanto pattern funzionali, posizionamento e spunti originali non protetti.
+- [x] Tradurre gli spunti pubblici non protetti in miglioramenti originali e prioritizzati per Tavolo 40, senza riutilizzare testi, asset, layout o segni distintivi.
 - [x] Aggiungere un accesso universale e originale a lingua e profilo, disponibile nelle aree non di gioco senza alterare il tavolo interattivo.
 - [x] Esporre nella Community le sfide tra Club con ruoli responsabili, proposte, risposte e stato persistente.
 - [x] Limitare l’elenco delle sfide agli utenti autorizzati del Club e visualizzare avversario, stato e data programmata in ogni riga.
 - [ ] Implementare gestione completa dei Club: ruoli owner/officer/member modificabili, trasferimento ownership e uscita sicura del proprietario.
-- [ ] Aggiungere una leaderboard dedicata per ogni Club con membri, contributi/punti e relativa UI consultabile.
+- [x] Aggiungere una leaderboard dedicata per ogni Club con membri, contributi/punti e relativa UI consultabile.
 - [ ] Aggiungere test backend per i flussi Club protetti: join/leave, challenge propose/respond e permessi di gestione ruoli.
 - [x] Collegare `clubMemberships.contributionPoints` e `clubs.totalPoints` a eventi reali verificabili, a partire dalle partite practice concluse.
 - [ ] Completare i feedback ed error states dell’interfaccia Club per uscita, cambio ruolo e trasferimento ownership.

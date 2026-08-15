@@ -57,3 +57,16 @@ L’eseguibile ricevuto è stato ispezionato **senza mai avviarlo**. L’analisi
 | File Unity per gestione UI, localizzazione e richieste web | Le aree attese in un gioco sociale includono impostazioni, localizzazione e contenuti online. | Priorità a localizzazione IT/EN/ES/PT, profilo, lobby, inviti, Club, tornei e sicurezza delle chat già previste nel backlog. |
 
 > L’unico apprendimento trasferito è di natura **astratta**: una piattaforma di carte sociale beneficia di una prima azione chiara, impostazioni subito raggiungibili e separazione tra gioco, community e account. Tavolo 40 implementerà questi principi con un design system, testi, asset, logica e flussi propri.
+
+## Analisi della pagina pubblica indicata dall’utente
+
+Fonte consultata il 15 agosto 2026: [pagina pubblica del concorrente](https://www.burracoepinelle.com/burrachi_pinelle/). Sono stati rilevati esclusivamente concetti funzionali e di posizionamento; **non** vengono riutilizzati nome, testo promozionale, marchi, grafica, palette, navigazione laterale, asset, valutazioni o certificazioni esibiti nella pagina.
+
+| Osservazione pubblica | Pattern astratto trasferibile | Decisione originale per Tavolo 40 |
+| --- | --- | --- |
+| La proposta evidenzia subito accesso, registrazione e avvio del gioco | Una pagina di gioco sociale beneficia di un percorso d’ingresso corto e di CTA distinte. | Tavolo 40 mantiene CTA separate di registrazione/accesso, onboarding obbligatorio e scelta tra pratica, lobby e inviti; non replica etichette, layout o linguaggio del riferimento. |
+| La pagina presenta gioco contro computer, gioco con amici, Club e tornei | Il prodotto è più comprensibile quando gioco individuale e comunità sono esposti come aree complementari. | Le aree Practice, Lobby, Community, Club e Tornei restano sezioni autonome della navigazione, con architettura, microcopy e visual design originali. |
+| È presente un richiamo alla casualità del gioco | Nei giochi competitivi la fiducia sulla correttezza è una necessità di prodotto, non una scelta di stile. | Tavolo 40 privilegia stato server-side, validazione deterministica del motore e documentazione delle regole. Eventuali audit o certificazioni esterne saranno valutati solo in una futura fase legale e tecnica indipendente. |
+| Sono richiamati inviti e community | Gli inviti condivisibili e una community moderabile riducono l’attrito nel gioco sociale. | Tavolo 40 usa link di invito propri, chat autorizzate, Club, sfide e tornei con dati persistenti e nessun contenuto utente fittizio. |
+
+> Gli apprendimenti della fonte sono limitati a struttura del prodotto e bisogni utente generici. Tavolo 40 non replica la presentazione, i claim, l’aspetto grafico o gli elementi distintivi della pagina analizzata.

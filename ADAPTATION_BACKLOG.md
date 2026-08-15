@@ -15,3 +15,16 @@ Questo documento traduce esclusivamente osservazioni **astratte** ottenute da un
 ## Esclusioni deliberate
 
 Tavolo 40 non adotterà il trattamento visuale, i controlli grafici, le immagini promozionali, i nomi, le stringhe, la struttura del client desktop o gli asset osservati nel pacchetto analizzato. La roadmap resta orientata a una web app originale e responsive, convertibile in seguito in applicazione mobile.
+
+## Aggiornamento dalla pagina pubblica concorrente
+
+L’analisi della pagina pubblica conferma alcune priorità di prodotto generiche, già compatibili con l’architettura originale di Tavolo 40. Nessuna proposta sotto implica l’uso di testo, immagine, claim, layout, certificazione, navigazione o asset della fonte.
+
+| Priorità | Miglioramento originale | Collegamento all’implementazione Tavolo 40 |
+| --- | --- | --- |
+| Alta | **Scelta di percorso esplicita dopo l’onboarding** | Presentare “Pratica con IA”, “Match rapido” e “Tavolo privato” come tre azioni originali e comprensibili nella lobby, rispettando la localizzazione attiva. |
+| Alta | **Pagina Fiducia & Regole** | Affiancare alla pagina Regole una nota originale che descriva validazione deterministica, stato persistente e limiti di sincronizzazione Autoscale; nessuna citazione o richiamo a certificazioni di terzi. |
+| Media | **Community con soglie di ingresso chiare** | Mantenere Club, chat, sfide e tornei dietro ruoli e membership verificabili, con stati vuoti onesti e inviti condivisibili. |
+| Media | **Microcopy internazionale di utilità** | Usare messaggi brevi e localizzati per spiegare attesa in matchmaking, posti nel tavolo, esiti torneo e stato della sala. |
+
+Questa proposta conserva l’identità editoriale verde bosco/pergamena di Tavolo 40 e privilegia componenti web mobile-first, non elementi derivati dal riferimento pubblico.
