@@ -42,6 +42,7 @@
 - [x] Convertire le osservazioni non protette dell’analisi in una proposta di miglioramenti originali per Tavolo 40.
 - [x] Analizzare la pagina pubblica concorrente fornita dall’utente e documentare soltanto pattern funzionali, posizionamento e spunti originali non protetti.
 - [x] Tradurre gli spunti pubblici non protetti in miglioramenti originali e prioritizzati per Tavolo 40, senza riutilizzare testi, asset, layout o segni distintivi.
+- [x] Aggiungere alla pagina Regole una sezione originale su validazione del motore, stato persistente e limiti dell’aggiornamento Autoscale, localizzata in IT EN ES PT.
 - [x] Aggiungere un accesso universale e originale a lingua e profilo, disponibile nelle aree non di gioco senza alterare il tavolo interattivo.
 - [x] Esporre nella Community le sfide tra Club con ruoli responsabili, proposte, risposte e stato persistente.
 - [x] Limitare l’elenco delle sfide agli utenti autorizzati del Club e visualizzare avversario, stato e data programmata in ogni riga.

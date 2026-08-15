@@ -70,3 +70,5 @@ Fonte consultata il 15 agosto 2026: [pagina pubblica del concorrente](https://ww
 | Sono richiamati inviti e community | Gli inviti condivisibili e una community moderabile riducono l’attrito nel gioco sociale. | Tavolo 40 usa link di invito propri, chat autorizzate, Club, sfide e tornei con dati persistenti e nessun contenuto utente fittizio. |
 
 > Gli apprendimenti della fonte sono limitati a struttura del prodotto e bisogni utente generici. Tavolo 40 non replica la presentazione, i claim, l’aspetto grafico o gli elementi distintivi della pagina analizzata.
+
+La pagina Regole di Tavolo 40 è stata quindi verificata nella preview pubblica: la sezione originale “Fiducia al tavolo” presenta in modo leggibile validazione del motore, persistenza dei dati e comportamento di aggiornamento Autoscale, senza claim di certificazione o richiami grafici alla fonte analizzata.
