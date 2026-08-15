@@ -10,6 +10,7 @@ export function ClubChallenges() {
   const { isAuthenticated } = useAuth();
   const { locale } = useLocale();
   const copy = communityCopy[locale];
+  const loading = copy.loading ?? { it: "Caricamento…", en: "Loading…", es: "Cargando…", pt: "Carregando…" }[locale];
   const memberships = trpc.clubs.mine.useQuery(undefined, { enabled: isAuthenticated });
   const directory = trpc.clubs.list.useQuery();
   const managerClubs = useMemo(() => (memberships.data ?? []).filter(club => club.role === "owner" || club.role === "officer"), [memberships.data]);
@@ -32,7 +33,7 @@ export function ClubChallenges() {
   });
 
   if (!isAuthenticated) return <aside className="club-challenges club-challenges-gate"><ShieldCheck size={20} /><div><b>{copy.challenges}</b><p>{copy.managerCopy}</p></div><button onClick={startLogin}>{copy.signIn}</button></aside>;
-  if (memberships.isLoading) return <aside className="club-challenges"><p>Loading…</p></aside>;
+  if (memberships.isLoading) return <aside className="club-challenges"><p>{loading}</p></aside>;
   if (!managerClubs.length) return <aside className="club-challenges club-challenges-gate"><ShieldCheck size={20} /><div><b>{copy.managerTitle}</b><p>{copy.managerCopy}</p></div></aside>;
 
   const targets = (directory.data ?? []).filter(club => club.id !== activeClubId);
