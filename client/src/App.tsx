@@ -24,7 +24,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const [location, setLocation] = useLocation();
   const overview = trpc.profile.me.useQuery(undefined, { enabled: isAuthenticated });
-  useEffect(() => { if (isAuthenticated && overview.data && !overview.data.profile.onboardingCompleted && location !== "/profile" && !location.startsWith("/invite/")) setLocation("/profile"); }, [isAuthenticated, location, overview.data, setLocation]);
+  useEffect(() => { if (isAuthenticated && overview.data && !overview.data.profile.onboardingCompleted && location !== "/profile" && location !== "/404" && !location.startsWith("/invite/")) setLocation("/profile"); }, [isAuthenticated, location, overview.data, setLocation]);
   return <>{children}</>;
 }
 

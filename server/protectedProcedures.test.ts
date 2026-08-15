@@ -31,6 +31,7 @@ describe("protected procedures", () => {
   it("rejects unauthenticated table and chat mutations", async () => {
     const caller = appRouter.createCaller(createGuestContext());
     await expect(caller.tables.quickMatch()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.tables.leaveQueue()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.chat.send({ channel: "lobby", channelId: "global", body: "Hello table" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
