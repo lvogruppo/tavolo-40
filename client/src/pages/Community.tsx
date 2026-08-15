@@ -38,6 +38,7 @@ export default function Community() {
   const { locale } = useLocale();
   const copy = communityCopy[locale];
   const words = dynamicCopy[locale];
+  const unavailableStatus = { it: "Stato non disponibile", en: "Status unavailable", es: "Estado no disponible", pt: "Estado indisponível" }[locale];
   const clubs = trpc.clubs.list.useQuery();
   const tournaments = trpc.tournaments.list.useQuery();
   const lobbyChat = trpc.chat.list.useQuery({ channel: "lobby", channelId: "global" }, { enabled: isAuthenticated, refetchInterval: 5000 });
@@ -48,7 +49,7 @@ export default function Community() {
   const makeClub = (event: FormEvent) => { event.preventDefault(); if (!isAuthenticated) return startLogin(); createClub.mutate({ name: clubName, description: clubDescription || null }); };
   const makeTournament = (event: FormEvent) => { event.preventDefault(); if (!isAuthenticated) return startLogin(); const now = Date.now(); createTournament.mutate({ name: tournamentName, description: null, maxTeams: teamSize, registrationClosesAt: now + 86_400_000, startsAt: now + 172_800_000 }); };
   const send = (event: FormEvent) => { event.preventDefault(); if (!isAuthenticated) return startLogin(); if (chatBody.trim()) sendMessage.mutate({ channel: "lobby", channelId: "global", body: chatBody }); };
-  const status = (value: string) => value === "registration" ? words.registration : value === "active" ? words.active : value === "completed" ? words.completed : value.replace("_", " ");
+  const status = (value: string) => value === "registration" ? words.registration : value === "active" ? words.active : value === "completed" ? words.completed : unavailableStatus;
 
   return <main className="community-page">
     <header className="profile-header"><Link href="/" className="game-back"><ChevronLeft size={17} />{copy.back}</Link><nav><Link href="/lobby">{copy.lobby}</Link><Link href="/profile">{copy.profile}</Link></nav></header>

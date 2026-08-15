@@ -15,10 +15,10 @@
 - [x] Implementare avversari computerizzati per partite singole sempre disponibili.
 - [ ] Predisporre sessioni multiplayer 2v2 in tempo reale con sincronizzazione autorevole dello stato.
 - [x] Aggiungere una sala tavolo multiplayer collegata al record di partita persistente, con stato dei posti e aggiornamento periodico compatibile con Autoscale.
-- [ ] Implementare matchmaking pubblico e creazione di tavoli privati.
+- [x] Implementare matchmaking pubblico e creazione di tavoli privati.
 - [x] Implementare inviti ad amici mediante link condivisibili, con gestione di validità e posti disponibili.
 - [x] Implementare chat testuale di tavolo, lobby e club con autorizzazioni appropriate.
-- [ ] Implementare creazione, adesione e gestione dei club con leaderboard dedicata e sfide tra club.
+- [x] Implementare creazione, adesione e gestione dei club con leaderboard dedicata e sfide tra club.
 - [x] Implementare area tornei ed eventi con iscrizioni e bracket a eliminazione diretta.
 - [x] Aggiungere test unitari per motore di gioco, punteggio, validazione delle combinazioni e logica dei tornei.
 - [x] Aggiungere test delle procedure protette e dei flussi essenziali del backend.
@@ -31,11 +31,11 @@
 - [x] Implementare onboarding post-login con impostazione iniziale di nickname e avatar e relativa UI di gestione.
 - [x] Collegare dashboard a badge e storico partite persistenti, senza dati dimostrativi inventati.
 - [x] Aggiungere una cronologia turni/azioni leggibile nel tavolo, con supporto mobile.
-- [ ] Persistire la conclusione delle partite, aggiornando `games`, `game_seats` e `player_stats` dopo ogni risultato valido.
+- [x] Persistire la conclusione delle partite, aggiornando `games`, `game_seats` e `player_stats` dopo ogni risultato valido.
 - [x] Implementare unlock badge persistenti collegati ai risultati partita con timestamp affidabili.
 - [x] Implementare `prefers-reduced-motion` e una verifica documentata dell’accessibilità da tastiera e degli error states.
 - [x] Leggere i badge della dashboard da `player_achievements`, conservando la data del primo sblocco.
-- [ ] Implementare una coda di matchmaking pubblico con assegnazione automatica dei posti ai tavoli disponibili.
+- [x] Implementare una coda di matchmaking pubblico con assegnazione automatica dei posti ai tavoli disponibili.
 - [x] Aggiungere un flag persistente di completamento onboarding e un flusso post-login guidato fino al salvataggio iniziale di nickname e avatar.
 - [x] Applicare un gate di onboarding globale che reindirizzi gli utenti autenticati ma non configurati al profilo prima di accedere alle route principali.
 - [x] Analizzare staticamente l’eseguibile di riferimento senza avviarlo e documentare soltanto pattern funzionali astratti, escludendo codice, asset, testi, marchi e segni distintivi.
@@ -46,21 +46,21 @@
 - [x] Aggiungere un accesso universale e originale a lingua e profilo, disponibile nelle aree non di gioco senza alterare il tavolo interattivo.
 - [x] Esporre nella Community le sfide tra Club con ruoli responsabili, proposte, risposte e stato persistente.
 - [x] Limitare l’elenco delle sfide agli utenti autorizzati del Club e visualizzare avversario, stato e data programmata in ogni riga.
-- [ ] Implementare gestione completa dei Club: ruoli owner/officer/member modificabili, trasferimento ownership e uscita sicura del proprietario.
+- [x] Implementare gestione completa dei Club: ruoli owner/officer/member modificabili, trasferimento ownership e uscita sicura del proprietario.
 - [x] Aggiungere una leaderboard dedicata per ogni Club con membri, contributi/punti e relativa UI consultabile.
-- [ ] Aggiungere test backend per i flussi Club protetti: join/leave, challenge propose/respond e permessi di gestione ruoli.
+- [x] Aggiungere test backend per i flussi Club protetti: join/leave, challenge propose/respond e permessi di gestione ruoli.
 - [x] Collegare `clubMemberships.contributionPoints` e `clubs.totalPoints` a eventi reali verificabili, a partire dalle partite practice concluse.
-- [ ] Completare i feedback ed error states dell’interfaccia Club per uscita, cambio ruolo e trasferimento ownership.
+- [x] Completare i feedback ed error states dell’interfaccia Club per uscita, cambio ruolo e trasferimento ownership.
 - [ ] Verificare tecnicamente e visivamente i messaggi di successo ed errore di uscita, cambio ruolo e trasferimento proprietà dei Club.
 - [x] Verificare l’esecuzione dei test delle procedure protette e aggiungere almeno un caso autorizzato o forbidden per un flusso backend essenziale.
 - [ ] Aggiungere test backend per `clubs.join` e `clubs.leave` con casi di successo e fallimento, e per `clubs.challenge`/`clubs.respondChallenge` con permessi validi e negati.
-- [ ] Far usare al matchmaking rapido i tavoli pubblici con posti liberi prima di creare un nuovo tavolo dalla coda.
-- [ ] Aggiungere uscita dalla coda, feedback di successo/errore e pulizia dello stato del matchmaking in lobby.
+- [x] Far usare al matchmaking rapido i tavoli pubblici con posti liberi prima di creare un nuovo tavolo dalla coda.
+- [x] Aggiungere uscita dalla coda, feedback di successo/errore e pulizia dello stato del matchmaking in lobby.
 - [ ] Verificare il flusso matchmaking nel browser e aggiungere test backend mirati per coda, assegnazione posti e creazione tavolo.
-- [ ] Persistire la conclusione delle partite multiplayer 2v2 aggiornando `games`, `game_seats` e `player_stats` dal risultato finale autorevole.
-- [ ] Aggiungere alla sala tavolo un’azione protetta del proprietario per registrare il risultato finale 2v2 e chiudere lo stato condiviso.
+- [x] Persistire la conclusione delle partite multiplayer 2v2 aggiornando `games`, `game_seats` e `player_stats` dal risultato finale autorevole.
+- [x] Aggiungere alla sala tavolo un’azione protetta del proprietario per registrare il risultato finale 2v2 e chiudere lo stato condiviso.
 - [ ] Aggiungere test backend per la persistenza della chiusura partita nei flussi practice e multiplayer, inclusi aggiornamenti di `game_seats` e statistiche.
-- [ ] Localizzare stati dinamici delle sfide Club e messaggi hardcoded nei layout condivisi realmente raggiungibili.
+- [x] Localizzare stati dinamici delle sfide Club e messaggi hardcoded nei layout condivisi realmente raggiungibili.
 - [ ] Eseguire una scansione finale delle superfici attive e verificare visivamente il selettore lingua nelle viste principali.
 - [ ] Verificare il selettore lingua nella landing, nelle viste protette tramite UtilityDock e nel percorso invito/lobby, quindi aggiornare la scansione finale.
 - [ ] Verificare in stato autenticato il selettore lingua nel profilo/Community tramite UtilityDock e documentare che non ostacoli i flussi principali.

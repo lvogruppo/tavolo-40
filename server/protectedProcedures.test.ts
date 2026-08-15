@@ -22,8 +22,13 @@ describe("protected procedures", () => {
   it("rejects unauthenticated Club management", async () => {
     const caller = appRouter.createCaller(createGuestContext());
     await expect(caller.clubs.mine()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.clubs.create({ name: "Club prova", description: null })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.clubs.join({ clubId: "club-12345678" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.clubs.leave({ clubId: "club-12345678" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.clubs.members({ clubId: "club-12345678" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.clubs.updateMemberRole({ clubId: "club-12345678", memberUserId: 987655, role: "officer" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.clubs.transferOwnership({ clubId: "club-12345678", newOwnerUserId: 987655 })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.clubs.challenges({ clubId: "club-12345678" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.clubs.challenge({ challengerClubId: "club-12345678", challengedClubId: "club-87654321", scheduledAt: null })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.clubs.respondChallenge({ challengeId: "challenge-12345678", decision: "accepted" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
@@ -45,5 +50,10 @@ describe("protected procedures", () => {
   it("rejects an authenticated non-owner from changing a Club role", async () => {
     const caller = appRouter.createCaller(createMemberContext());
     await expect(caller.clubs.updateMemberRole({ clubId: "club-12345678", memberUserId: 987655, role: "officer" })).rejects.toThrow("Only the Club owner can change roles");
+  });
+
+  it("rejects an authenticated non-owner from transferring Club ownership", async () => {
+    const caller = appRouter.createCaller(createMemberContext());
+    await expect(caller.clubs.transferOwnership({ clubId: "club-12345678", newOwnerUserId: 987655 })).rejects.toThrow("Only the Club owner can transfer ownership");
   });
 });

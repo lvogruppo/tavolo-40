@@ -20,13 +20,14 @@ export function TournamentActions({ tournament }: { tournament: TournamentSummar
   const { locale } = useLocale();
   const copy = communityCopy[locale];
   const labels = bracketLabels[locale];
+  const actionFailed = { it: "L’azione non è stata completata.", en: "The action could not be completed.", es: "No se pudo completar la acción.", pt: "Não foi possível concluir a ação." }[locale];
   const [teamName, setTeamName] = useState("");
   const [showBracket, setShowBracket] = useState(false);
   const [notice, setNotice] = useState("");
   const bracket = trpc.tournaments.bracket.useQuery({ tournamentId: tournament.id }, { enabled: showBracket, refetchInterval: showBracket ? 5000 : false });
-  const register = trpc.tournaments.register.useMutation({ onSuccess: () => { setTeamName(""); setNotice(copy.registered); }, onError: error => setNotice(error.message) });
-  const generate = trpc.tournaments.generateBracket.useMutation({ onSuccess: () => { setShowBracket(true); bracket.refetch(); setNotice(copy.bracketGenerated); }, onError: error => setNotice(error.message) });
-  const report = trpc.tournaments.reportMatch.useMutation({ onSuccess: () => { bracket.refetch(); setNotice(copy.bracketGenerated); }, onError: error => setNotice(error.message) });
+  const register = trpc.tournaments.register.useMutation({ onSuccess: () => { setTeamName(""); setNotice(copy.registered); }, onError: () => setNotice(actionFailed) });
+  const generate = trpc.tournaments.generateBracket.useMutation({ onSuccess: () => { setShowBracket(true); bracket.refetch(); setNotice(copy.bracketGenerated); }, onError: () => setNotice(actionFailed) });
+  const report = trpc.tournaments.reportMatch.useMutation({ onSuccess: () => { bracket.refetch(); setNotice(copy.bracketGenerated); }, onError: () => setNotice(actionFailed) });
   const submit = (event: FormEvent) => { event.preventDefault(); if (!isAuthenticated) return startLogin(); if (teamName.trim()) register.mutate({ tournamentId: tournament.id, teamName: teamName.trim() }); };
   const canGenerate = isAuthenticated && user?.id === tournament.organizerUserId;
   const status = (value: string) => value === "ready" ? labels.ready : value === "bye" ? labels.bye : value === "finished" ? labels.finished : labels.pending;
