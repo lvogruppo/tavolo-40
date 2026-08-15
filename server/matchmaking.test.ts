@@ -12,9 +12,12 @@ describe("matchmaking assignments", () => {
   });
 
   it("reports queue positions and rejects invalid tables", () => {
+    expect(queuePosition([11, 12, 13], 11)).toBe(1);
     expect(queuePosition([11, 12, 13], 12)).toBe(2);
     expect(queuePosition([11, 12, 13], 99)).toBeNull();
+    expect(queuePosition([], 11)).toBeNull();
     expect(() => buildMatchSeatAssignments([11, 12, 13])).toThrow("exactly four");
+    expect(() => buildMatchSeatAssignments([11, 12, 13, 14, 15])).toThrow("exactly four");
     expect(() => buildMatchSeatAssignments([11, 12, 12, 13])).toThrow("more than one seat");
   });
 });
