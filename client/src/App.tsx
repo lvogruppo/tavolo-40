@@ -5,6 +5,7 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch, useLocation } from "wouter";
 import { useEffect, type ReactNode } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { UtilityDock } from "./components/UtilityDock";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { usePageMeta } from "./hooks/usePageMeta";
 import { useAuth } from "./_core/hooks/useAuth";
@@ -22,7 +23,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const [location, setLocation] = useLocation();
   const overview = trpc.profile.me.useQuery(undefined, { enabled: isAuthenticated });
-  useEffect(() => { if (isAuthenticated && overview.data && !overview.data.profile.onboardingCompleted && location !== "/profile") setLocation("/profile"); }, [isAuthenticated, location, overview.data, setLocation]);
+  useEffect(() => { if (isAuthenticated && overview.data && !overview.data.profile.onboardingCompleted && location !== "/profile" && !location.startsWith("/invite/")) setLocation("/profile"); }, [isAuthenticated, location, overview.data, setLocation]);
   return <>{children}</>;
 }
 
@@ -33,7 +34,7 @@ function Router() {
 function App() {
   const [location] = useLocation();
   usePageMeta(location);
-  return <ErrorBoundary><ThemeProvider defaultTheme="light"><LocaleProvider><TooltipProvider><Toaster /><OnboardingGate><Router /></OnboardingGate></TooltipProvider></LocaleProvider></ThemeProvider></ErrorBoundary>;
+  return <ErrorBoundary><ThemeProvider defaultTheme="light"><LocaleProvider><TooltipProvider><Toaster /><OnboardingGate><Router /></OnboardingGate><UtilityDock /></TooltipProvider></LocaleProvider></ThemeProvider></ErrorBoundary>;
 }
 
 export default App;

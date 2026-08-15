@@ -39,3 +39,6 @@
 - [x] Applicare un gate di onboarding globale che reindirizzi gli utenti autenticati ma non configurati al profilo prima di accedere alle route principali.
 - [x] Analizzare staticamente l’eseguibile di riferimento senza avviarlo e documentare soltanto pattern funzionali astratti, escludendo codice, asset, testi, marchi e segni distintivi.
 - [x] Convertire le osservazioni non protette dell’analisi in una proposta di miglioramenti originali per Tavolo 40.
+- [x] Aggiungere un accesso universale e originale a lingua e profilo, disponibile nelle aree non di gioco senza alterare il tavolo interattivo.
+- [x] Esporre nella Community le sfide tra Club con ruoli responsabili, proposte, risposte e stato persistente.
+- [x] Limitare l’elenco delle sfide agli utenti autorizzati del Club e visualizzare avversario, stato e data programmata in ogni riga.

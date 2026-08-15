@@ -152,6 +152,16 @@ export async function listClubs() {
   return db.select({ id: clubs.id, name: clubs.name, slug: clubs.slug, description: clubs.description, totalPoints: clubs.totalPoints, createdAt: clubs.createdAt }).from(clubs).orderBy(desc(clubs.totalPoints), desc(clubs.createdAt)).limit(50);
 }
 
+export async function listMyClubMemberships(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({ clubId: clubs.id, clubName: clubs.name, role: clubMemberships.role, totalPoints: clubs.totalPoints })
+    .from(clubMemberships)
+    .innerJoin(clubs, eq(clubMemberships.clubId, clubs.id))
+    .where(eq(clubMemberships.userId, userId))
+    .orderBy(desc(clubs.totalPoints));
+}
+
 export async function joinClub(userId: number, clubId: string) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
@@ -161,10 +171,20 @@ export async function joinClub(userId: number, clubId: string) {
   return { success: true } as const;
 }
 
-async function assertClubManager(userId: number, clubId: string) {
+async function getClubMembership(userId: number, clubId: string) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const membership = (await db.select().from(clubMemberships).where(and(eq(clubMemberships.clubId, clubId), eq(clubMemberships.userId, userId))).limit(1))[0];
+  return (await db.select().from(clubMemberships).where(and(eq(clubMemberships.clubId, clubId), eq(clubMemberships.userId, userId))).limit(1))[0];
+}
+
+async function assertClubMember(userId: number, clubId: string) {
+  const membership = await getClubMembership(userId, clubId);
+  if (!membership) throw new Error("Club membership required");
+  return membership;
+}
+
+async function assertClubManager(userId: number, clubId: string) {
+  const membership = await assertClubMember(userId, clubId);
   if (!membership || (membership.role !== "owner" && membership.role !== "officer")) throw new Error("Club manager permission required");
 }
 
@@ -191,7 +211,8 @@ export async function respondToClubChallenge(userId: number, challengeId: string
   return { id: challengeId, status: decision };
 }
 
-export async function listClubChallenges(clubId: string) {
+export async function listClubChallenges(userId: number, clubId: string) {
+  await assertClubMember(userId, clubId);
   const db = await getDb();
   if (!db) return [];
   return db.select().from(clubChallenges).where(or(eq(clubChallenges.challengerClubId, clubId), eq(clubChallenges.challengedClubId, clubId))).orderBy(desc(clubChallenges.updatedAt)).limit(50);
