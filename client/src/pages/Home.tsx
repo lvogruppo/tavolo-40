@@ -6,6 +6,7 @@ import { ArrowDownRight, ArrowUpRight, Bot, ChevronRight, CircleDot, Crown, Lock
 import { Link, useLocation } from "wouter";
 import { useEffect } from "react";
 import { trpc } from "@/lib/trpc";
+import { previewCopy } from "@/lib/previewLocale";
 
 const visualTarget = "/manus-storage/tavolo40-game-visual-target_bc8704ea.png";
 
@@ -18,7 +19,8 @@ function CardPile({ cards, className = "" }: { cards: { label: string; suit: str
 }
 
 export default function Home() {
-  const { copy } = useLocale();
+  const { copy, locale } = useLocale();
+  const preview = previewCopy[locale];
   const { isAuthenticated, user } = useAuth();
   const [, setLocation] = useLocation();
   const overview = trpc.profile.me.useQuery(undefined, { enabled: isAuthenticated });
@@ -75,8 +77,8 @@ export default function Home() {
         <section id="community" className="board-section">
           <div className="board-intro"><p className="eyebrow"><span />{copy.board.label}</p><h2>{copy.home.boardTitleA}<br /><em>{copy.home.boardTitleB}</em></h2><p>{copy.home.boardCopy}</p><div className="trust-line"><LockKeyhole size={15} /> {copy.home.trustLine}</div></div>
           <div className="digital-board">
-            <div className="board-topline"><span>{copy.board.melds}</span><span className="live-dot">LIVE</span></div>
-            <div className="opponents"><div className="opponent"><span className="avatar-ring">E</span><span>Elena</span><div className="mini-cards">▰ ▰ ▰ ▰</div></div><div className="opponent"><span className="avatar-ring avatar-coral">R</span><span>Rui</span><div className="mini-cards">▰ ▰ ▰ ▰</div></div></div>
+            <div className="board-topline"><span>{copy.board.melds}</span><span className="live-dot">{copy.home.live}</span></div>
+            <div className="opponents"><div className="opponent"><span className="avatar-ring">N</span><span>{preview.north}</span><div className="mini-cards">▰ ▰ ▰ ▰</div></div><div className="opponent"><span className="avatar-ring avatar-coral">E</span><span>{preview.east}</span><div className="mini-cards">▰ ▰ ▰ ▰</div></div></div>
             <div className="meld-area"><CardPile cards={[{ label: "7", suit: "♣" }, { label: "8", suit: "♣" }, { label: "9", suit: "♣" }, { label: "10", suit: "♣" }]} /><CardPile cards={[{ label: "K", suit: "♦", tone: "red" }, { label: "K", suit: "♥", tone: "red" }, { label: "K", suit: "♠" }]} className="meld-offset" /></div>
             <div className="board-piles"><div className="draw-stack"><div className="card-back" /><span>{copy.board.pile}</span></div><div className="discard-stack"><PlayingCard label="Q" suit="♥" tone="red" /><span>Scarti</span></div><div className="reserve-stack"><div className="card-back reserve-back" /><span>{copy.board.reserve}</span></div></div>
             <div className="turn-chip"><span className="pulse" />{copy.board.turn}<b>00:24</b></div>
