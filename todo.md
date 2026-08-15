@@ -33,7 +33,7 @@
 - [x] Aggiungere una cronologia turni/azioni leggibile nel tavolo, con supporto mobile.
 - [ ] Persistire la conclusione delle partite, aggiornando `games`, `game_seats` e `player_stats` dopo ogni risultato valido.
 - [x] Implementare unlock badge persistenti collegati ai risultati partita con timestamp affidabili.
-- [ ] Implementare `prefers-reduced-motion` e una verifica documentata dell’accessibilità da tastiera e degli error states.
+- [x] Implementare `prefers-reduced-motion` e una verifica documentata dell’accessibilità da tastiera e degli error states.
 - [x] Leggere i badge della dashboard da `player_achievements`, conservando la data del primo sblocco.
 - [ ] Implementare una coda di matchmaking pubblico con assegnazione automatica dei posti ai tavoli disponibili.
 - [x] Aggiungere un flag persistente di completamento onboarding e un flusso post-login guidato fino al salvataggio iniziale di nickname e avatar.
