@@ -5,6 +5,7 @@ import { ENV } from "./_core/env";
 import { nanoid } from "nanoid";
 import { buildEliminationBracket } from "../shared/tournamentBracket";
 import { buildMatchSeatAssignments, queuePosition } from "../shared/matchmaking";
+import { canChangeClubRoles, canLeaveClub, canManageClubChallenges, canTransferClubOwnership } from "../shared/clubPermissions";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -219,7 +220,7 @@ export async function leaveClub(userId: number, clubId: string) {
   if (!db) throw new Error("Database unavailable");
   const membership = await getClubMembership(userId, clubId);
   if (!membership) throw new Error("Club membership required");
-  if (membership.role === "owner") throw new Error("Club owners must transfer ownership before leaving");
+  if (!canLeaveClub(membership.role)) throw new Error("Club owners must transfer ownership before leaving");
   await db.delete(clubMemberships).where(and(eq(clubMemberships.clubId, clubId), eq(clubMemberships.userId, userId)));
   return { success: true } as const;
 }
@@ -238,7 +239,7 @@ async function assertClubMember(userId: number, clubId: string) {
 
 async function assertClubManager(userId: number, clubId: string) {
   const membership = await assertClubMember(userId, clubId);
-  if (!membership || (membership.role !== "owner" && membership.role !== "officer")) throw new Error("Club manager permission required");
+  if (!membership || !canManageClubChallenges(membership.role)) throw new Error("Club manager permission required");
 }
 
 export async function listClubMembers(userId: number, clubId: string) {
@@ -254,7 +255,7 @@ export async function listClubMembers(userId: number, clubId: string) {
 
 export async function updateClubMemberRole(actorUserId: number, input: { clubId: string; memberUserId: number; role: "officer" | "member" }) {
   const actor = await getClubMembership(actorUserId, input.clubId);
-  if (actor?.role !== "owner") throw new Error("Only the Club owner can change roles");
+  if (!actor || !canChangeClubRoles(actor.role)) throw new Error("Only the Club owner can change roles");
   const target = await getClubMembership(input.memberUserId, input.clubId);
   if (!target) throw new Error("Club member not found");
   if (target.role === "owner") throw new Error("Use ownership transfer for the Club owner");
@@ -266,7 +267,7 @@ export async function updateClubMemberRole(actorUserId: number, input: { clubId:
 
 export async function transferClubOwnership(actorUserId: number, input: { clubId: string; newOwnerUserId: number }) {
   const actor = await getClubMembership(actorUserId, input.clubId);
-  if (actor?.role !== "owner") throw new Error("Only the Club owner can transfer ownership");
+  if (!actor || !canTransferClubOwnership(actor.role)) throw new Error("Only the Club owner can transfer ownership");
   if (actorUserId === input.newOwnerUserId) throw new Error("Select another Club member");
   const target = await getClubMembership(input.newOwnerUserId, input.clubId);
   if (!target) throw new Error("New owner must already belong to the Club");
