@@ -271,7 +271,10 @@ export async function generateTournamentBracket(userId: number, tournamentId: st
 export async function listTournamentBracket(tournamentId: string) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(tournamentMatches).where(eq(tournamentMatches.tournamentId, tournamentId)).orderBy(asc(tournamentMatches.roundNumber), asc(tournamentMatches.slotNumber));
+  const matches = await db.select().from(tournamentMatches).where(eq(tournamentMatches.tournamentId, tournamentId)).orderBy(asc(tournamentMatches.roundNumber), asc(tournamentMatches.slotNumber));
+  const participants = await db.select({ id: tournamentParticipants.id, teamName: tournamentParticipants.teamName }).from(tournamentParticipants).where(eq(tournamentParticipants.tournamentId, tournamentId));
+  const names = new Map(participants.map(participant => [participant.id, participant.teamName]));
+  return matches.map(match => ({ ...match, participantAName: match.participantAId ? names.get(match.participantAId) ?? null : null, participantBName: match.participantBId ? names.get(match.participantBId) ?? null : null }));
 }
 
 type ChatChannel = "lobby" | "table" | "club" | "tournament";
