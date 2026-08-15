@@ -19,7 +19,7 @@ export default function TableRoom() {
   const finish = { ...fallback, ...copy };
   const room = trpc.tables.room.useQuery({ tableId }, { enabled: isAuthenticated && Boolean(tableId), refetchInterval: 4000 });
   const messages = trpc.chat.list.useQuery({ channel: "table", channelId: tableId }, { enabled: isAuthenticated && Boolean(tableId), refetchInterval: 4000 });
-  const sendMessage = trpc.chat.send.useMutation({ onSuccess: () => messages.refetch() });
+  const sendMessage = trpc.chat.send.useMutation({ onSuccess: () => messages.refetch(), onError: () => setNotice(finish.actionFailed) });
   const finalize = trpc.tables.finalize.useMutation({ onSuccess: () => { setNotice(finish.finalResult); room.refetch(); }, onError: () => setNotice(finish.actionFailed) });
   const [body, setBody] = useState("");
   const [teamAScore, setTeamAScore] = useState("0");
