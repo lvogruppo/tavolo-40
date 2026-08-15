@@ -1,92 +1,258 @@
-import { eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import { clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, messages, playerAchievements, playerStats, profiles, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
+import { ENV } from "./_core/env";
+import { nanoid } from "nanoid";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
-    try {
-      _db = drizzle(process.env.DATABASE_URL);
-    } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
-      _db = null;
-    }
+    try { _db = drizzle(process.env.DATABASE_URL); }
+    catch (error) { console.warn("[Database] Failed to connect:", error); _db = null; }
   }
   return _db;
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
-  if (!user.openId) {
-    throw new Error("User openId is required for upsert");
-  }
-
+  if (!user.openId) throw new Error("User openId is required for upsert");
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
-    return;
-  }
-
-  try {
-    const values: InsertUser = {
-      openId: user.openId,
-    };
-    const updateSet: Record<string, unknown> = {};
-
-    const textFields = ["name", "email", "loginMethod"] as const;
-    type TextField = (typeof textFields)[number];
-
-    const assignNullable = (field: TextField) => {
-      const value = user[field];
-      if (value === undefined) return;
-      const normalized = value ?? null;
-      values[field] = normalized;
-      updateSet[field] = normalized;
-    };
-
-    textFields.forEach(assignNullable);
-
-    if (user.lastSignedIn !== undefined) {
-      values.lastSignedIn = user.lastSignedIn;
-      updateSet.lastSignedIn = user.lastSignedIn;
-    }
-    if (user.role !== undefined) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
-    }
-
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = new Date();
-    }
-
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = new Date();
-    }
-
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet,
-    });
-  } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
-    throw error;
-  }
+  if (!db) { console.warn("[Database] Cannot upsert user: database not available"); return; }
+  const values: InsertUser = { openId: user.openId };
+  const updateSet: Record<string, unknown> = {};
+  (["name", "email", "loginMethod"] as const).forEach(field => {
+    if (user[field] !== undefined) { values[field] = user[field] ?? null; updateSet[field] = user[field] ?? null; }
+  });
+  values.lastSignedIn = user.lastSignedIn ?? new Date();
+  updateSet.lastSignedIn = values.lastSignedIn;
+  if (user.role !== undefined) { values.role = user.role; updateSet.role = user.role; }
+  else if (user.openId === ENV.ownerOpenId) { values.role = "admin"; updateSet.role = "admin"; }
+  await db.insert(users).values(values).onDuplicateKeyUpdate({ set: updateSet });
 }
 
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return undefined;
-  }
-
+  if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-
-  return result.length > 0 ? result[0] : undefined;
+  return result[0];
 }
 
-// TODO: add feature queries here as your schema grows.
+function defaultNickname(userId: number) { return `Player-${userId}`; }
+
+export async function getOrCreatePlayerOverview(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const now = Date.now();
+  let profile = (await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1))[0];
+  if (!profile) {
+    await db.insert(profiles).values({ userId, nickname: defaultNickname(userId), locale: "it", createdAt: now, updatedAt: now });
+    profile = (await db.select().from(profiles).where(eq(profiles.userId, userId)).limit(1))[0]!;
+  }
+  let stats = (await db.select().from(playerStats).where(eq(playerStats.userId, userId)).limit(1))[0];
+  if (!stats) {
+    await db.insert(playerStats).values({ userId, updatedAt: now });
+    stats = (await db.select().from(playerStats).where(eq(playerStats.userId, userId)).limit(1))[0]!;
+  }
+  const achievementLabels: Record<string, string> = { "first-hand": "First hand", "five-wins": "Five wins", "three-streak": "Three-game streak" };
+  const achievements = (await db.select().from(playerAchievements).where(eq(playerAchievements.userId, userId))).map(achievement => ({ id: achievement.achievementId, label: achievementLabels[achievement.achievementId] ?? achievement.achievementId, unlockedAt: achievement.unlockedAt }));
+  const history = await db.select({ id: games.id, status: games.status, winningTeam: games.winningTeam, teamAScore: games.teamAScore, teamBScore: games.teamBScore, startedAt: games.startedAt, finishedAt: games.finishedAt })
+    .from(games).innerJoin(gameSeats, eq(games.tableId, gameSeats.tableId)).where(eq(gameSeats.userId, userId)).orderBy(desc(games.startedAt)).limit(20);
+  return { profile, stats, achievements, history };
+}
+
+export async function updatePlayerProfile(userId: number, input: { nickname: string; avatarUrl?: string | null; avatarKey: "jade" | "copper" | "plum" | "gold"; bio?: string | null; locale: "it" | "en" | "es" | "pt" }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await getOrCreatePlayerOverview(userId);
+  const nickname = input.nickname.trim();
+  await db.update(profiles).set({ nickname, avatarUrl: input.avatarUrl ?? null, avatarKey: input.avatarKey, bio: input.bio ?? null, locale: input.locale, updatedAt: Date.now() }).where(eq(profiles.userId, userId));
+  return getOrCreatePlayerOverview(userId);
+}
+
+export async function listLeaderboard(limit: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({ userId: playerStats.userId, nickname: profiles.nickname, avatarUrl: profiles.avatarUrl, level: playerStats.level, totalPoints: playerStats.totalPoints, wins: playerStats.wins, gamesPlayed: playerStats.gamesPlayed })
+    .from(playerStats).innerJoin(profiles, eq(playerStats.userId, profiles.userId)).orderBy(desc(playerStats.totalPoints), desc(playerStats.wins)).limit(limit);
+}
+
+export async function createLobbyTable(userId: number, mode: "public_2v2" | "private_2v2") {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const now = Date.now();
+  const overview = await getOrCreatePlayerOverview(userId);
+  const id = nanoid(14);
+  const invitationToken = mode === "private_2v2" ? nanoid(32) : null;
+  await db.insert(gameTables).values({ id, mode, status: "waiting", phase: "lobby", hostUserId: userId, invitationToken, invitationExpiresAt: invitationToken ? now + 1000 * 60 * 60 * 24 * 7 : null, state: { version: 0, seatsFilled: 1 }, createdAt: now, updatedAt: now });
+  await db.insert(gameSeats).values({ tableId: id, userId, displayName: overview.profile.nickname, position: "north", team: "a", status: "ready", updatedAt: now });
+  return { id, mode, invitationToken, invitationExpiresAt: invitationToken ? now + 1000 * 60 * 60 * 24 * 7 : null };
+}
+
+export async function listPublicLobbyTables() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({ id: gameTables.id, mode: gameTables.mode, hostUserId: gameTables.hostUserId, createdAt: gameTables.createdAt, updatedAt: gameTables.updatedAt })
+    .from(gameTables).where(eq(gameTables.status, "waiting")).orderBy(desc(gameTables.updatedAt)).limit(30);
+}
+
+export async function getLobbyInvite(token: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const table = (await db.select().from(gameTables).where(eq(gameTables.invitationToken, token)).limit(1))[0];
+  if (!table || table.status !== "waiting" || !table.invitationExpiresAt || table.invitationExpiresAt < Date.now()) return undefined;
+  return { id: table.id, mode: table.mode, expiresAt: table.invitationExpiresAt };
+}
+
+export async function joinLobbyTable(userId: number, tableId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, tableId)).limit(1))[0];
+  if (!table || table.status !== "waiting") throw new Error("This table is no longer available");
+  const seated = await db.select().from(gameSeats).where(eq(gameSeats.tableId, tableId));
+  if (seated.some(seat => seat.userId === userId)) return { tableId, status: table.status, alreadySeated: true };
+  const openPosition = (["north", "east", "south", "west"] as const).find(position => !seated.some(seat => seat.position === position));
+  if (!openPosition) throw new Error("This table is full");
+  const overview = await getOrCreatePlayerOverview(userId);
+  const teams = { north: "a", east: "b", south: "a", west: "b" } as const;
+  const now = Date.now();
+  await db.insert(gameSeats).values({ tableId, userId, displayName: overview.profile.nickname, position: openPosition, team: teams[openPosition], status: "ready", updatedAt: now });
+  const status = seated.length + 1 === 4 ? "seated" : "waiting";
+  await db.update(gameTables).set({ status, state: { version: 0, seatsFilled: seated.length + 1 }, updatedAt: now }).where(eq(gameTables.id, tableId));
+  return { tableId, status, alreadySeated: false };
+}
+
+export async function quickMatch(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const waiting = await db.select({ id: gameTables.id }).from(gameTables).where(eq(gameTables.status, "waiting")).orderBy(asc(gameTables.createdAt)).limit(30);
+  for (const table of waiting) {
+    const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, table.id));
+    if (seats.length < 4 && !seats.some(seat => seat.userId === userId)) return joinLobbyTable(userId, table.id);
+  }
+  const created = await createLobbyTable(userId, "public_2v2");
+  return { tableId: created.id, status: "waiting" as const, alreadySeated: false, created: true };
+}
+
+function slugify(value: string) { return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 50) || "club"; }
+
+export async function createClub(userId: number, input: { name: string; description?: string | null }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const now = Date.now();
+  const id = nanoid(14);
+  const slug = `${slugify(input.name)}-${nanoid(5).toLowerCase()}`;
+  await db.insert(clubs).values({ id, ownerUserId: userId, name: input.name.trim(), slug, description: input.description?.trim() || null, createdAt: now, updatedAt: now });
+  await db.insert(clubMemberships).values({ clubId: id, userId, role: "owner", joinedAt: now });
+  return { id, slug };
+}
+
+export async function listClubs() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({ id: clubs.id, name: clubs.name, slug: clubs.slug, description: clubs.description, totalPoints: clubs.totalPoints, createdAt: clubs.createdAt }).from(clubs).orderBy(desc(clubs.totalPoints), desc(clubs.createdAt)).limit(50);
+}
+
+export async function joinClub(userId: number, clubId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const existing = await db.select().from(clubMemberships).where(eq(clubMemberships.clubId, clubId)).limit(1);
+  if (!existing.length) throw new Error("Club not found");
+  await db.insert(clubMemberships).values({ clubId, userId, role: "member", joinedAt: Date.now() }).onDuplicateKeyUpdate({ set: { joinedAt: Date.now() } });
+  return { success: true } as const;
+}
+
+export async function createTournament(userId: number, input: { name: string; description?: string | null; maxTeams: number; registrationClosesAt: number; startsAt: number }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const now = Date.now();
+  const id = nanoid(14);
+  await db.insert(tournaments).values({ id, organizerUserId: userId, name: input.name.trim(), description: input.description?.trim() || null, status: "registration", maxTeams: input.maxTeams, registrationClosesAt: input.registrationClosesAt, startsAt: input.startsAt, createdAt: now, updatedAt: now });
+  return { id };
+}
+
+export async function listTournaments() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(tournaments).orderBy(desc(tournaments.startsAt)).limit(50);
+}
+
+export async function registerTournamentTeam(userId: number, tournamentId: string, teamName: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const tournament = (await db.select().from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1))[0];
+  if (!tournament || tournament.status !== "registration" || tournament.registrationClosesAt <= Date.now()) throw new Error("Tournament registration is closed");
+  await db.insert(tournamentParticipants).values({ id: nanoid(14), tournamentId, captainUserId: userId, teamName: teamName.trim(), registeredAt: Date.now() });
+  return { success: true } as const;
+}
+
+export async function generateTournamentBracket(userId: number, tournamentId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const tournament = (await db.select().from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1))[0];
+  if (!tournament || tournament.organizerUserId !== userId) throw new Error("Only the tournament organizer can generate the bracket");
+  const participants = await db.select().from(tournamentParticipants).where(eq(tournamentParticipants.tournamentId, tournamentId)).orderBy(asc(tournamentParticipants.registeredAt));
+  if (participants.length < 2) throw new Error("At least two teams are required for a bracket");
+  const existing = await db.select().from(tournamentMatches).where(eq(tournamentMatches.tournamentId, tournamentId)).limit(1);
+  if (existing.length) throw new Error("A bracket has already been generated");
+  const size = 2 ** Math.ceil(Math.log2(participants.length));
+  const totalRounds = Math.log2(size);
+  const now = Date.now();
+  const matches: (typeof tournamentMatches.$inferInsert)[] = [];
+  for (let round = 1; round <= totalRounds; round += 1) {
+    const slots = size / 2 ** round;
+    for (let slot = 1; slot <= slots; slot += 1) {
+      const participantAId = round === 1 ? participants[(slot - 1) * 2]?.id ?? null : null;
+      const participantBId = round === 1 ? participants[(slot - 1) * 2 + 1]?.id ?? null : null;
+      matches.push({ id: nanoid(14), tournamentId, roundNumber: round, slotNumber: slot, participantAId, participantBId, status: participantAId && participantBId ? "ready" : participantAId ? "bye" : "pending", startsAt: round === 1 ? tournament.startsAt : null });
+    }
+  }
+  await db.insert(tournamentMatches).values(matches);
+  await db.update(tournaments).set({ status: "in_progress", updatedAt: now }).where(eq(tournaments.id, tournamentId));
+  return { size, rounds: totalRounds, firstRoundMatches: size / 2 };
+}
+
+export async function listTournamentBracket(tournamentId: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(tournamentMatches).where(eq(tournamentMatches.tournamentId, tournamentId)).orderBy(asc(tournamentMatches.roundNumber), asc(tournamentMatches.slotNumber));
+}
+
+export async function listMessages(channel: "lobby" | "table" | "club" | "tournament", channelId: string) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(messages).where(eq(messages.channelId, channelId)).orderBy(desc(messages.createdAt)).limit(80);
+}
+
+export async function sendMessage(userId: number, input: { channel: "lobby" | "table" | "club" | "tournament"; channelId: string; body: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const id = nanoid(14);
+  await db.insert(messages).values({ id, channel: input.channel, channelId: input.channelId, authorUserId: userId, body: input.body.trim(), createdAt: Date.now() });
+  return { id };
+}
+
+export async function recordPracticeResult(userId: number, input: { playerScore: number; opponentScore: number }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const now = Date.now();
+  const tableId = nanoid(14);
+  const gameId = nanoid(14);
+  const won = input.playerScore > input.opponentScore;
+  const tied = input.playerScore === input.opponentScore;
+  await db.insert(gameTables).values({ id: tableId, mode: "solo_ai", status: "finished", phase: "complete", hostUserId: userId, state: { practice: true, completed: true }, createdAt: now, updatedAt: now, startedAt: now, finishedAt: now });
+  await db.insert(gameSeats).values([
+    { tableId, userId, displayName: "Player", position: "north", team: "a", status: "left", updatedAt: now },
+    { tableId, displayName: "Practice AI", position: "east", team: "b", status: "left", isAi: 1, updatedAt: now },
+  ]);
+  await db.insert(games).values({ id: gameId, tableId, status: "finished", winningTeam: tied ? null : won ? "a" : "b", teamAScore: input.playerScore, teamBScore: input.opponentScore, startedAt: now, finishedAt: now, finalState: { source: "validated_practice" } });
+  const overview = await getOrCreatePlayerOverview(userId);
+  const nextStats = { gamesPlayed: overview.stats.gamesPlayed + 1, wins: overview.stats.wins + (won ? 1 : 0), losses: overview.stats.losses + (!won && !tied ? 1 : 0), draws: overview.stats.draws + (tied ? 1 : 0), totalPoints: overview.stats.totalPoints + input.playerScore, bestScore: Math.max(overview.stats.bestScore, input.playerScore), experience: overview.stats.experience + 25 + (won ? 25 : 0), level: Math.max(1, Math.floor((overview.stats.experience + 25 + (won ? 25 : 0)) / 250) + 1), currentStreak: won ? overview.stats.currentStreak + 1 : 0, bestStreak: won ? Math.max(overview.stats.bestStreak, overview.stats.currentStreak + 1) : overview.stats.bestStreak, updatedAt: now };
+  await db.update(playerStats).set(nextStats).where(eq(playerStats.userId, userId));
+  const badges = [
+    ...(nextStats.gamesPlayed >= 1 ? ["first-hand"] : []),
+    ...(nextStats.wins >= 5 ? ["five-wins"] : []),
+    ...(nextStats.bestStreak >= 3 ? ["three-streak"] : []),
+  ];
+  for (const achievementId of badges) await db.insert(playerAchievements).values({ userId, achievementId, unlockedAt: now }).onDuplicateKeyUpdate({ set: { achievementId } });
+  return { gameId, ...nextStats };
+}

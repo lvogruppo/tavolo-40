@@ -1,0 +1,46 @@
+# Ricerca su regole e perimetro del prodotto
+
+## Fonti consultate
+
+| Fonte | URL | Utilizzo nel progetto |
+| --- | --- | --- |
+| Fedibur — Regolamento ed Etica di Gara | https://www.fedibur.com/index.php?menu=10 | Riferimento di base per la variante italiana a coppie, il flusso della mano e i valori di punteggio. |
+| Fibur — Documenti | https://www.fibur.it/documenti.aspx | Fonte federale consultata per verificare la disponibilità di ulteriore documentazione regolamentare. |
+
+## Variante iniziale da implementare
+
+La prima variante disponibile sarà **Burraco classico a coppie 2 contro 2**, regolato in modo esplicito all’interno dell’app e selezionabile come “Classic Pairs”. Questa scelta evita di presentare una variante nazionale come una regola universale e consente di aggiungere in futuro modalità regionali senza alterare le partite esistenti.
+
+Il tavolo utilizzerà un mazzo da 108 carte, derivato da due mazzi francesi completi con quattro jolly. Ogni giocatore riceve 11 carte, sono predisposti due pozzetti da 11 carte, una carta apre il monte degli scarti e il tallone iniziale contiene 41 carte.
+
+| Area del motore | Regola da applicare nella variante Classic Pairs |
+| --- | --- |
+| Turno | Il giocatore pesca una carta dal tallone oppure raccoglie integralmente il monte degli scarti; può calare e attaccare, quindi termina normalmente con uno scarto. |
+| Giochi validi | Sequenze dello stesso seme e combinazioni di stesso valore, entrambe da almeno tre carte; gestione delle matte secondo le condizioni della variante. |
+| Pozzetto | La coppia ottiene il pozzetto quando un giocatore esaurisce la mano; il passaggio può essere immediato senza scarto oppure al turno successivo dopo scarto. |
+| Burraco | Almeno sette carte. Il classificatore distingue burraco pulito e sporco in base all’uso delle matte; una pinella nello stesso seme e nella posizione naturale del 2 resta pulita in una sequenza. |
+| Chiusura | Richiede pozzetto già preso, almeno un burraco e l’esaurimento della mano con scarto finale non matta. |
+| Punteggio | Chiusura +100; burraco pulito +200; burraco sporco +100; jolly 30; pinella 20; asso 15; figure e 8–10 10; 3–7 5; pozzetto non preso −100. Le carte calate sono positive e le carte residue negative. |
+
+## Regolamento operativo Classic Pairs
+
+L’app implementerà una **apertura libera**, senza una soglia minima di punteggio per il primo calo: dopo avere pescato o raccolto gli scarti, il giocatore può aprire uno o più nuovi giochi validi e può anche attaccare alle combinazioni della propria squadra. Un gioco nuovo deve contenere almeno tre carte. La sequenza è una scala contigua dello stesso seme; il tris è una combinazione di carte dello stesso valore. Due sequenze uguali possono coesistere, mentre una seconda combinazione dello stesso valore non può essere aperta se esiste già un tris della squadra a cui le carte possono essere attaccate.
+
+| Caso | Regola applicata dal validatore | Esempio verificabile |
+| --- | --- | --- |
+| Sequenza naturale | Almeno tre carte consecutive dello stesso seme; l’asso può essere collegato al 2 oppure al re, ma non attraversare i due estremi nella stessa sequenza. | `4♥ 5♥ 6♥` è valida; `Q♥ K♥ A♥ 2♥` non è valida. |
+| Combinazione naturale | Almeno tre carte dello stesso valore; il limite fisico è dato dalle carte dei due mazzi. | `8♣ 8♦ 8♠` è valida. |
+| Matta | Jolly e pinella (2) agiscono da matta, con al massimo una matta per meld salvo l’eccezione della pinella naturale nella sequenza del suo seme. | `7♣ Jolly 9♣` è una sequenza sporca; `2♥ 3♥ 4♥` è sequenza pulita se il 2♥ è posto come carta naturale. |
+| Limiti | Una sequenza può arrivare a 13 carte naturali più l’eventuale matta; una combinazione può contenere fino a nove carte inclusa l’eventuale matta. Non sono ammessi meld formati solo da matte. | `Jolly 2♦ 2♠` è rifiutato. |
+| Sostituzione | Una matta in un gioco può essere sostituita dalla carta naturale che rappresenta; la matta resta nel medesimo meld e può essere ricollocata solo in una posizione ancora valida. | In `5♠ 6♠ Jolly 8♠`, l’aggiunta di `7♠` libera il jolly, da riposizionare nel meld in una posizione regolare. |
+| Raccolta scarti | Il giocatore raccoglie sempre l’intero monte degli scarti. Se il monte contiene una sola carta, essa non può essere subito riscattata come scarto, salvo il caso in cui il giocatore mostri di possedere l’identica carta prevista dalla variante. | Scarti `K♦, 3♣, 8♥`: raccogliendo, il giocatore acquisisce tutte e tre le carte e poi effettua un nuovo scarto. |
+| Pozzetto al volo | Quando un giocatore usa o attacca tutte le carte della mano senza scartare, prende il pozzetto e può continuare l’azione con la nuova mano. Se termina con uno scarto, prende il pozzetto e lo usa al turno successivo. | Con due carte entrambe calate, il giocatore prende il pozzetto immediatamente; con una carta scartata, il pozzetto resta coperto fino al turno seguente. |
+| Chiusura | Per chiudere, la squadra deve aver preso il pozzetto e realizzato almeno un burraco; l’ultima carta viene normalmente scartata e non può essere una matta. | Una mano priva di carte dopo uno scarto `Jolly` non chiude; lo stesso stato con scarto `9♦` chiude se gli altri requisiti sono rispettati. |
+
+Il classificatore assegna “pulito” a una sequenza senza matte oppure con la pinella dello stesso seme usata naturalmente come 2; assegna “sporco” a ogni meld che utilizza un jolly o una pinella come sostituto. Una combinazione che abbia usato una matta resta sporca anche se raggiunge sette carte. Il sistema esporrà questi criteri nell’interfaccia della pagina Regole e bloccherà l’azione prima che lo stato non conforme arrivi in partita.
+
+## Decisioni di originalità
+
+Tavolo 40 userà un nome, una palette, un logo, testi, icone, layout, asset illustrativi e microcopy **creati da zero**. Il sito citato dall’utente è utilizzato esclusivamente come ispirazione funzionale ad alto livello; non saranno riutilizzati marchi, schermate, immagini, testi, suoni, URL, database, né elementi distintivi dell’interfaccia.
+
+La piattaforma includerà una pagina “Regole” e presenterà il regolamento come variante dell’app, con attribuzione alla fonte consultata nella documentazione interna. Prima del rilascio commerciale, dovrà essere previsto un controllo legale indipendente delle denominazioni, della disciplina dei tornei, del regolamento pubblicato e dei requisiti di privacy per i mercati target.

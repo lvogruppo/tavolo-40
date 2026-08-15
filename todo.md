@@ -1,0 +1,37 @@
+# Project TODO
+
+- [x] Definire il perimetro originale del prodotto, evitando nomi, marchi, asset e testi del riferimento esterno.
+- [x] Documentare le regole supportate del Burraco: composizione del mazzo, turno, aperture, scale, tris, pozzetto, chiusura, burraco pulito/sporco e punteggio.
+- [x] Definire il modello dati per profili, statistiche, tavoli, partite, mosse, inviti, club, messaggi, tornei e iscrizioni.
+- [ ] Predisporre la localizzazione completa per italiano, inglese, spagnolo e portoghese con selettore lingua compatto nell’header.
+- [ ] Definire il design system premium mobile-first: palette, tipografia, spaziatura, stati interattivi, accessibilità e motion ridotto.
+- [x] Creare una landing page originale con presentazione, call-to-action, modalità di gioco e supporto alle quattro lingue.
+- [ ] Configurare autenticazione e onboarding per la personalizzazione del profilo con nickname e avatar.
+- [ ] Creare dashboard profilo con statistiche, livello, badge e storico partite.
+- [x] Implementare leaderboard globale con vittorie, punteggi e livello giocatore.
+- [x] Implementare il motore deterministico del Burraco con mazzo da 108 carte e validazione delle mosse.
+- [x] Implementare il riconoscimento di combinazioni valide, burraco pulito/sporco, pozzetto e calcolo del punteggio finale.
+- [x] Creare tavolo di gioco responsive con mano, pile, aree combinazioni, cronologia turni e feedback accessibili.
+- [x] Implementare avversari computerizzati per partite singole sempre disponibili.
+- [ ] Predisporre sessioni multiplayer 2v2 in tempo reale con sincronizzazione autorevole dello stato.
+- [ ] Implementare matchmaking pubblico e creazione di tavoli privati.
+- [x] Implementare inviti ad amici mediante link condivisibili, con gestione di validità e posti disponibili.
+- [ ] Implementare chat testuale di tavolo, lobby e club con autorizzazioni appropriate.
+- [ ] Implementare creazione, adesione e gestione dei club con leaderboard dedicata e sfide tra club.
+- [ ] Implementare area tornei ed eventi con iscrizioni e bracket a eliminazione diretta.
+- [ ] Aggiungere test unitari per motore di gioco, punteggio, validazione delle combinazioni e logica dei tornei.
+- [ ] Aggiungere test delle procedure protette e dei flussi essenziali del backend.
+- [ ] Verificare layout desktop e mobile, accessibilità della tastiera, contrasto, stati vuoti e messaggi di errore.
+- [x] Aggiornare metadati, canonical dinamici e manifest per la futura installabilità mobile.
+- [ ] Salvare un checkpoint finale e consegnare il collegamento al progetto con roadmap Android/iOS.
+- [x] Completare il regolamento Classic Pairs con aperture, uso di jolly/pinelle/matte, limiti dei meld, sostituzioni, raccolta scarti, pozzetto al volo e casi di chiusura verificabili.
+- [x] Generare, revisionare e applicare la migrazione del modello dati senza operazioni distruttive.
+- [x] Aggiungere CTA separate per registrazione e accesso nella landing, in tutte le quattro lingue.
+- [ ] Implementare onboarding post-login con impostazione iniziale di nickname e avatar e relativa UI di gestione.
+- [ ] Collegare dashboard a badge e storico partite persistenti, senza dati dimostrativi inventati.
+- [x] Aggiungere una cronologia turni/azioni leggibile nel tavolo, con supporto mobile.
+- [ ] Persistire la conclusione delle partite, aggiornando `games`, `game_seats` e `player_stats` dopo ogni risultato valido.
+- [ ] Implementare unlock badge persistenti collegati ai risultati partita con timestamp affidabili.
+- [ ] Implementare `prefers-reduced-motion` e una verifica documentata dell’accessibilità da tastiera e degli error states.
+- [ ] Leggere i badge della dashboard da `player_achievements`, conservando la data del primo sblocco.
+- [ ] Implementare una coda di matchmaking pubblico con assegnazione automatica dei posti ai tavoli disponibili.

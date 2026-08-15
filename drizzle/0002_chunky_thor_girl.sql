@@ -1,0 +1,1 @@
+ALTER TABLE `profiles` ADD `avatarKey` varchar(24) DEFAULT 'jade' NOT NULL;

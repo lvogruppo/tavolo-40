@@ -1,5 +1,27 @@
 {
   "version": "7",
   "dialect": "mysql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1786812177042,
+      "tag": "0000_complex_juggernaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1786812538645,
+      "tag": "0001_sharp_richard_fisk",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1786813916106,
+      "tag": "0002_chunky_thor_girl",
+      "breakpoints": true
+    }
+  ]
 }

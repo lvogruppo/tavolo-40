@@ -1,42 +1,28 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { LocaleProvider } from "@/contexts/LocaleContext";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { usePageMeta } from "./hooks/usePageMeta";
 import Home from "./pages/Home";
+import Play from "./pages/Play";
+import Profile from "./pages/Profile";
+import Leaderboard from "./pages/Leaderboard";
+import Lobby from "./pages/Lobby";
+import Community from "./pages/Community";
+import Invite from "./pages/Invite";
+import Rules from "./pages/Rules";
 
 function Router() {
-  // make sure to consider if you need authentication for certain routes
-  return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
-  );
+  return <Switch><Route path="/" component={Home} /><Route path="/play" component={Play} /><Route path="/lobby" component={Lobby} /><Route path="/invite/:token" component={Invite} /><Route path="/community" component={Community} /><Route path="/rules" component={Rules} /><Route path="/profile" component={Profile} /><Route path="/leaderboard" component={Leaderboard} /><Route path="/404" component={NotFound} /><Route component={NotFound} /></Switch>;
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
 function App() {
-  return (
-    <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
-  );
+  const [location] = useLocation();
+  usePageMeta(location);
+  return <ErrorBoundary><ThemeProvider defaultTheme="light"><LocaleProvider><TooltipProvider><Toaster /><Router /></TooltipProvider></LocaleProvider></ThemeProvider></ErrorBoundary>;
 }
 
 export default App;

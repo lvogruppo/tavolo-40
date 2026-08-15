@@ -1,0 +1,9 @@
+{
+  "name": "Tavolo 40",
+  "short_name": "Tavolo 40",
+  "description": "Un’esperienza internazionale e originale per giocare a Burraco online.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f0e8",
+  "theme_color": "#143b37"
+}

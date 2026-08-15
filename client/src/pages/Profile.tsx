@@ -1,0 +1,31 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "wouter";
+import { Award, ChevronLeft, Edit3, LogIn, Medal, Save, ShieldCheck, Trophy, UserRound } from "lucide-react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { startLogin } from "@/const";
+import { trpc } from "@/lib/trpc";
+import { useLocale } from "@/contexts/LocaleContext";
+
+function Stat({ label, value }: { label: string; value: number | string }) { return <div className="profile-stat"><span>{label}</span><b>{value}</b></div>; }
+
+export default function Profile() {
+  const { isAuthenticated, loading } = useAuth();
+  const { locale, setLocale, copy } = useLocale();
+  const [, setLocation] = useLocation();
+  const overview = trpc.profile.me.useQuery(undefined, { enabled: isAuthenticated });
+  const saveProfile = trpc.profile.update.useMutation({ onSuccess: () => overview.refetch() });
+  const [nickname, setNickname] = useState("");
+  const [bio, setBio] = useState("");
+  const [avatarKey, setAvatarKey] = useState<"jade" | "copper" | "plum" | "gold">("jade");
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => { if (overview.data) { setNickname(overview.data.profile.nickname); setBio(overview.data.profile.bio ?? ""); setAvatarKey((overview.data.profile.avatarKey as typeof avatarKey) || "jade"); } }, [overview.data]);
+  if (loading) return <main className="profile-loading">Loading your table…</main>;
+  if (!isAuthenticated) return <main className="profile-gate"><Link href="/" className="game-back"><ChevronLeft size={17} />Tavolo 40</Link><div><UserRound size={34} /><p className="eyebrow"><span />PRIVATE SEAT</p><h1>Your table,<br /><em>your story.</em></h1><p>Create a profile to keep your statistics, level, achievements, and game history together.</p><button onClick={startLogin}>Sign in to continue <LogIn size={17} /></button></div></main>;
+  if (overview.isLoading || !overview.data) return <main className="profile-loading">Preparing your profile…</main>;
+  const { profile, stats, achievements, history } = overview.data;
+  const winRate = stats.gamesPlayed ? Math.round((stats.wins / stats.gamesPlayed) * 100) : 0;
+  const submit = () => saveProfile.mutate({ nickname, bio: bio || null, avatarKey, locale });
+
+  return <main className="profile-page"><header className="profile-header"><Link href="/" className="game-back"><ChevronLeft size={17} />Tavolo 40</Link><nav><Link href="/play">Play</Link><Link href="/leaderboard">Leaderboard</Link></nav></header><section className="profile-hero"><div className={`profile-monogram avatar-${profile.avatarKey}`}>{profile.nickname.slice(0, 1).toUpperCase()}</div><div><p className="eyebrow"><span />PLAYER PROFILE · LEVEL {stats.level}</p>{editing ? <input className="profile-name-input" value={nickname} onChange={event => setNickname(event.target.value)} maxLength={32} aria-label="Nickname" /> : <h1>{profile.nickname}</h1>}<p>{editing ? <textarea value={bio} onChange={event => setBio(event.target.value)} maxLength={240} placeholder="Write a short table introduction" aria-label="Bio" /> : (profile.bio || "Your first hand is waiting to be written.")}</p></div><div className="profile-hero-actions">{editing ? <><div className="avatar-picker" aria-label="Select avatar"><button className={avatarKey === "jade" ? "active jade" : "jade"} onClick={() => setAvatarKey("jade")} aria-label="Jade avatar">A</button><button className={avatarKey === "copper" ? "active copper" : "copper"} onClick={() => setAvatarKey("copper")} aria-label="Copper avatar">A</button><button className={avatarKey === "plum" ? "active plum" : "plum"} onClick={() => setAvatarKey("plum")} aria-label="Plum avatar">A</button><button className={avatarKey === "gold" ? "active gold" : "gold"} onClick={() => setAvatarKey("gold")} aria-label="Gold avatar">A</button></div><select value={locale} onChange={event => setLocale(event.target.value as typeof locale)}><option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option></select><button onClick={submit} disabled={saveProfile.isPending}><Save size={15} /> Save</button></> : <button onClick={() => setEditing(true)}><Edit3 size={15} /> Edit profile</button>} {editing && <button className="quiet-button" onClick={() => setEditing(false)}>Cancel</button>}</div></section><section className="profile-content"><div className="stats-card"><div className="card-title"><Trophy size={19} /><div><span>YOUR SEASON</span><h2>At a glance</h2></div></div><div className="stats-grid"><Stat label="Games played" value={stats.gamesPlayed} /><Stat label="Wins" value={stats.wins} /><Stat label="Win rate" value={`${winRate}%`} /><Stat label="Total points" value={stats.totalPoints.toLocaleString()} /><Stat label="Best score" value={stats.bestScore} /><Stat label="Current streak" value={stats.currentStreak} /></div></div><div className="level-card"><div><span>LEVEL {stats.level}</span><h2>Table presence</h2><p>Experience grows from completed games and fair play at the table.</p></div><div className="level-ring"><b>{stats.experience}</b><small>XP</small></div></div><div className="achievements-card"><div className="card-title"><Award size={19} /><div><span>ACHIEVEMENTS</span><h2>Your badges</h2></div></div>{achievements.length ? <div className="achievement-list">{achievements.map(item => <div key={item.id}><Medal size={16} />{item.label}</div>)}</div> : <div className="empty-achievements"><ShieldCheck size={22} /><p>Your earned badges will appear here once you complete recognised table milestones.</p></div>}</div><div className="history-card"><div className="card-title"><Trophy size={19} /><div><span>GAME HISTORY</span><h2>Recent hands</h2></div></div>{history.length ? <div className="history-list">{history.map(game => <div key={game.id}><span>{new Date(game.startedAt).toLocaleDateString()}</span><b>{game.teamAScore} — {game.teamBScore}</b><small>{game.status.replace("_", " ")}</small></div>)}</div> : <div className="empty-history"><p>Completed games will be saved here with their score, outcome, and table details.</p><button onClick={() => setLocation("/play")}>Start a practice game</button></div>}</div></section></main>;
+}

@@ -1,28 +1,53 @@
+import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { createClub, createLobbyTable, createTournament, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, joinClub, joinLobbyTable, listClubs, listLeaderboard, listMessages, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, sendMessage, updatePlayerProfile } from "./db";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true,
-      } as const;
+      return { success: true } as const;
     }),
   }),
-
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  profile: router({
+    me: protectedProcedure.query(({ ctx }) => getOrCreatePlayerOverview(ctx.user.id)),
+    update: protectedProcedure.input(z.object({ nickname: z.string().trim().min(3).max(32), avatarUrl: z.string().url().nullable().optional(), avatarKey: z.enum(["jade", "copper", "plum", "gold"]), bio: z.string().max(240).nullable().optional(), locale: z.enum(["it", "en", "es", "pt"]) })).mutation(({ ctx, input }) => updatePlayerProfile(ctx.user.id, input)),
+  }),
+  leaderboard: router({
+    list: publicProcedure.input(z.object({ limit: z.number().int().min(1).max(100).default(25) })).query(({ input }) => listLeaderboard(input.limit)),
+  }),
+  tables: router({
+    listPublic: publicProcedure.query(() => listPublicLobbyTables()),
+    create: protectedProcedure.input(z.object({ mode: z.enum(["public_2v2", "private_2v2"]) })).mutation(({ ctx, input }) => createLobbyTable(ctx.user.id, input.mode)),
+    invite: publicProcedure.input(z.object({ token: z.string().min(12).max(64) })).query(({ input }) => getLobbyInvite(input.token)),
+    join: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => joinLobbyTable(ctx.user.id, input.tableId)),
+    quickMatch: protectedProcedure.mutation(({ ctx }) => quickMatch(ctx.user.id)),
+  }),
+  clubs: router({
+    list: publicProcedure.query(() => listClubs()),
+    create: protectedProcedure.input(z.object({ name: z.string().trim().min(3).max(48), description: z.string().trim().max(500).nullable().optional() })).mutation(({ ctx, input }) => createClub(ctx.user.id, input)),
+    join: protectedProcedure.input(z.object({ clubId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => joinClub(ctx.user.id, input.clubId)),
+  }),
+  tournaments: router({
+    list: publicProcedure.query(() => listTournaments()),
+    create: protectedProcedure.input(z.object({ name: z.string().trim().min(3).max(80), description: z.string().trim().max(500).nullable().optional(), maxTeams: z.number().int().min(2).max(128), registrationClosesAt: z.number().int().positive(), startsAt: z.number().int().positive() }).refine(input => input.startsAt > input.registrationClosesAt, { message: "Start must follow registration close" })).mutation(({ ctx, input }) => createTournament(ctx.user.id, input)),
+    register: protectedProcedure.input(z.object({ tournamentId: z.string().min(8).max(36), teamName: z.string().trim().min(3).max(64) })).mutation(({ ctx, input }) => registerTournamentTeam(ctx.user.id, input.tournamentId, input.teamName)),
+    generateBracket: protectedProcedure.input(z.object({ tournamentId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => generateTournamentBracket(ctx.user.id, input.tournamentId)),
+    bracket: publicProcedure.input(z.object({ tournamentId: z.string().min(8).max(36) })).query(({ input }) => listTournamentBracket(input.tournamentId)),
+  }),
+  chat: router({
+    list: publicProcedure.input(z.object({ channel: z.enum(["lobby", "table", "club", "tournament"]), channelId: z.string().min(1).max(64) })).query(({ input }) => listMessages(input.channel, input.channelId)),
+    send: protectedProcedure.input(z.object({ channel: z.enum(["lobby", "table", "club", "tournament"]), channelId: z.string().min(1).max(64), body: z.string().trim().min(1).max(800) })).mutation(({ ctx, input }) => sendMessage(ctx.user.id, input)),
+  }),
+  practice: router({
+    record: protectedProcedure.input(z.object({ playerScore: z.number().int().min(-1000).max(5000), opponentScore: z.number().int().min(-1000).max(5000) })).mutation(({ ctx, input }) => recordPracticeResult(ctx.user.id, input)),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
