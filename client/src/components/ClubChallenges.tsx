@@ -27,11 +27,11 @@ export function ClubChallenges() {
   const challenges = trpc.clubs.challenges.useQuery({ clubId: activeClubId || "unavailable-club" }, { enabled: Boolean(activeClubId), refetchInterval: 5000 });
   const challenge = trpc.clubs.challenge.useMutation({
     onSuccess: () => { setNotice(statusCopy.proposedNotice); setTargetClubId(""); challenges.refetch(); },
-    onError: error => setNotice(error.message),
+    onError: () => setNotice(statusCopy.actionFailed),
   });
   const respond = trpc.clubs.respondChallenge.useMutation({
     onSuccess: () => { setNotice(statusCopy.respondedNotice); challenges.refetch(); },
-    onError: error => setNotice(error.message),
+    onError: () => setNotice(statusCopy.actionFailed),
   });
 
   if (!isAuthenticated) return <aside className="club-challenges club-challenges-gate"><ShieldCheck size={20} /><div><b>{copy.challenges}</b><p>{copy.managerCopy}</p></div><button onClick={startLogin}>{copy.signIn}</button></aside>;
