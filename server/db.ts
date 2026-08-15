@@ -6,6 +6,7 @@ import { nanoid } from "nanoid";
 import { buildEliminationBracket } from "../shared/tournamentBracket";
 import { buildMatchSeatAssignments, queuePosition } from "../shared/matchmaking";
 import { canChangeClubRoles, canLeaveClub, canManageClubChallenges, canTransferClubOwnership } from "../shared/clubPermissions";
+import { determineWinningTeam } from "../shared/gameResult";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -129,7 +130,7 @@ export async function finalizeMultiplayerGame(actorUserId: number, input: { tabl
   const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, input.tableId));
   if (seats.length !== 4) throw new Error("A 2v2 game requires four seated players");
   const now = Date.now();
-  const winningTeam = input.teamAScore === input.teamBScore ? null : input.teamAScore > input.teamBScore ? "a" : "b" as const;
+  const winningTeam = determineWinningTeam(input.teamAScore, input.teamBScore);
   await db.update(games).set({ status: "finished", winningTeam, teamAScore: input.teamAScore, teamBScore: input.teamBScore, finishedAt: now, finalState: { source: "host_finalized", stateVersion: table.stateVersion } }).where(eq(games.id, game.id));
   await db.update(gameTables).set({ status: "finished", phase: "complete", finishedAt: now, updatedAt: now, stateVersion: table.stateVersion + 1, state: { ...table.state, completed: true, scores: { a: input.teamAScore, b: input.teamBScore } } }).where(eq(gameTables.id, input.tableId));
   await db.update(gameSeats).set({ status: "left", updatedAt: now }).where(eq(gameSeats.tableId, input.tableId));
