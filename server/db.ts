@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import { clubChallenges, clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, messages, playerAchievements, playerStats, profiles, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { nanoid } from "nanoid";
+import { buildEliminationBracket } from "../shared/tournamentBracket";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -266,21 +267,12 @@ export async function generateTournamentBracket(userId: number, tournamentId: st
   if (participants.length < 2) throw new Error("At least two teams are required for a bracket");
   const existing = await db.select().from(tournamentMatches).where(eq(tournamentMatches.tournamentId, tournamentId)).limit(1);
   if (existing.length) throw new Error("A bracket has already been generated");
-  const size = 2 ** Math.ceil(Math.log2(participants.length));
-  const totalRounds = Math.log2(size);
+  const bracket = buildEliminationBracket(participants.map(participant => participant.id));
   const now = Date.now();
-  const matches: (typeof tournamentMatches.$inferInsert)[] = [];
-  for (let round = 1; round <= totalRounds; round += 1) {
-    const slots = size / 2 ** round;
-    for (let slot = 1; slot <= slots; slot += 1) {
-      const participantAId = round === 1 ? participants[(slot - 1) * 2]?.id ?? null : null;
-      const participantBId = round === 1 ? participants[(slot - 1) * 2 + 1]?.id ?? null : null;
-      matches.push({ id: nanoid(14), tournamentId, roundNumber: round, slotNumber: slot, participantAId, participantBId, status: participantAId && participantBId ? "ready" : participantAId ? "bye" : "pending", startsAt: round === 1 ? tournament.startsAt : null });
-    }
-  }
+  const matches: (typeof tournamentMatches.$inferInsert)[] = bracket.slots.map(slot => ({ id: nanoid(14), tournamentId, ...slot, startsAt: slot.roundNumber === 1 ? tournament.startsAt : null }));
   await db.insert(tournamentMatches).values(matches);
   await db.update(tournaments).set({ status: "in_progress", updatedAt: now }).where(eq(tournaments.id, tournamentId));
-  return { size, rounds: totalRounds, firstRoundMatches: size / 2 };
+  return { size: bracket.size, rounds: bracket.rounds, firstRoundMatches: bracket.size / 2 };
 }
 
 export async function listTournamentBracket(tournamentId: string) {

@@ -17,10 +17,10 @@
 - [x] Aggiungere una sala tavolo multiplayer collegata al record di partita persistente, con stato dei posti e aggiornamento periodico compatibile con Autoscale.
 - [ ] Implementare matchmaking pubblico e creazione di tavoli privati.
 - [x] Implementare inviti ad amici mediante link condivisibili, con gestione di validità e posti disponibili.
-- [ ] Implementare chat testuale di tavolo, lobby e club con autorizzazioni appropriate.
+- [x] Implementare chat testuale di tavolo, lobby e club con autorizzazioni appropriate.
 - [ ] Implementare creazione, adesione e gestione dei club con leaderboard dedicata e sfide tra club.
 - [ ] Implementare area tornei ed eventi con iscrizioni e bracket a eliminazione diretta.
-- [ ] Aggiungere test unitari per motore di gioco, punteggio, validazione delle combinazioni e logica dei tornei.
+- [x] Aggiungere test unitari per motore di gioco, punteggio, validazione delle combinazioni e logica dei tornei.
 - [ ] Aggiungere test delle procedure protette e dei flussi essenziali del backend.
 - [ ] Verificare layout desktop e mobile, accessibilità della tastiera, contrasto, stati vuoti e messaggi di errore.
 - [x] Aggiornare metadati, canonical dinamici e manifest per la futura installabilità mobile.
