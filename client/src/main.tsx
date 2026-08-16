@@ -9,6 +9,7 @@ import { startLogin } from "./const";
 import "./index.css";
 import "./practice-table.css";
 import "./practice-interaction.css";
+import "./practice-fullboard.css";
 
 const queryClient = new QueryClient();
 

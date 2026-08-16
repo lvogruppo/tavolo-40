@@ -76,3 +76,7 @@
 - [x] Correggere la validazione e l’attacco di carte naturali alle scale esistenti della practice, con messaggi di errore specifici quando l’azione non è lecita.
 - [x] Ordinare la mano practice per seme o valore e rendere seme e valore immediatamente leggibili nella parte alta di ogni carta.
 - [x] Rendere affidabile l’interazione di selezione, apertura, attacco e scarto delle carte con indicatori di stato chiari.
+- [x] Ricostruire la practice come tavolo 2v2 a pieno campo: partner in alto, avversari ai lati, mano in basso, tavolo centrale libero e pile al centro, senza riusare asset o stile del concorrente.
+- [x] Verificare il nuovo campo da gioco a pieno schermo su desktop e mobile, preservando pesca, scarto, combinazioni e comandi accessibili.
+- [x] Verificare dopo il ridisegno full-screen l’attacco a una scala e lo scarto nel browser, inclusi i target cliccabili centrali e inferiori.
+- [x] Eseguire un controllo interattivo mobile dei controlli practice oppure documentarne il limite tecnico del browser di verifica.
