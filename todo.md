@@ -53,7 +53,7 @@
 - [x] Completare i feedback ed error states dell’interfaccia Club per uscita, cambio ruolo e trasferimento ownership.
 - [ ] Verificare tecnicamente e visivamente i messaggi di successo ed errore di uscita, cambio ruolo e trasferimento proprietà dei Club.
 - [x] Verificare l’esecuzione dei test delle procedure protette e aggiungere almeno un caso autorizzato o forbidden per un flusso backend essenziale.
-- [ ] Aggiungere test backend per `clubs.join` e `clubs.leave` con casi di successo e fallimento, e per `clubs.challenge`/`clubs.respondChallenge` con permessi validi e negati.
+- [x] Aggiungere test backend per `clubs.join` e `clubs.leave` con casi di successo e fallimento, e per `clubs.challenge`/`clubs.respondChallenge` con permessi validi e negati.
 - [x] Far usare al matchmaking rapido i tavoli pubblici con posti liberi prima di creare un nuovo tavolo dalla coda.
 - [x] Aggiungere uscita dalla coda, feedback di successo/errore e pulizia dello stato del matchmaking in lobby.
 - [ ] Verificare il flusso matchmaking nel browser e aggiungere test backend mirati per coda, assegnazione posti e creazione tavolo.
