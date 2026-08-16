@@ -8,6 +8,7 @@ import App from "./App";
 import { startLogin } from "./const";
 import "./index.css";
 import "./practice-table.css";
+import "./practice-interaction.css";
 
 const queryClient = new QueryClient();
 

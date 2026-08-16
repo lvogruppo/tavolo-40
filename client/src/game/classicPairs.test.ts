@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Card, Meld } from "@shared/game/contracts";
-import { attachToMeld, canClose, cardPoints, closeHand, createDeck, createDemoState, isBurraco, makeMeld, openMeld, replaceWildCard, scoreTeam, takePozzetto, validateMeld } from "./classicPairs";
+import { attachToMeld, canClose, cardPoints, closeHand, createDeck, createDemoState, discardCard, isBurraco, makeMeld, openMeld, replaceWildCard, scoreTeam, sortHand, takePozzetto, validateMeld } from "./classicPairs";
 
 const card = (rank: Card["rank"], suit: Card["suit"] = "clubs"): Card => ({ id: `${rank}-${suit}-test`, rank, suit: rank === "joker" ? null : suit, deck: 1 });
 
@@ -69,5 +69,38 @@ describe("Classic Pairs game engine", () => {
     const replaced = replaceWildCard(prepared, dirtyMeld.id, "joker-null-test", "8-clubs-test");
     expect(replaced.melds.a[0].cards.some(item => item.id === "8-clubs-test")).toBe(true);
     expect(replaced.melds.a[0].purity).toBe("clean");
+  });
+
+  it("accepts an eighth club onto an existing 3-to-7 club run and keeps hand sorting deterministic", () => {
+    const source = createDemoState();
+    const run = ["3", "4", "5", "6", "7"].map(rank => card(rank as Card["rank"]));
+    const eight = card("8");
+    const prepared = { ...source, phase: "play" as const, hands: { ...source.hands, north: [eight] }, melds: { ...source.melds, a: [makeMeld("clubs-3-7", "a", run)] } };
+    const attached = attachToMeld(prepared, "clubs-3-7", [eight.id]);
+    expect(attached.melds.a[0].cards.map(item => item.rank)).toEqual(["3", "4", "5", "6", "7", "8"]);
+    expect(attached.hands.north).toEqual([]);
+    expect(sortHand([card("K", "spades"), card("3", "clubs"), card("A", "clubs")], "suit").map(item => item.rank)).toEqual(["3", "A", "K"]);
+    expect(sortHand([card("K", "spades"), card("3", "clubs"), card("A", "clubs")], "rank").map(item => item.rank)).toEqual(["3", "K", "A"]);
+  });
+
+  it("adds a card to the explicitly chosen meld when a partnership has multiple runs", () => {
+    const source = createDemoState();
+    const clubs = makeMeld("clubs-run", "a", [card("3", "clubs"), card("4", "clubs"), card("5", "clubs")]);
+    const hearts = makeMeld("hearts-run", "a", [card("3", "hearts"), card("4", "hearts"), card("5", "hearts")]);
+    const sixHearts = card("6", "hearts");
+    const prepared = { ...source, phase: "play" as const, hands: { ...source.hands, north: [sixHearts] }, melds: { ...source.melds, a: [clubs, hearts] } };
+    const attached = attachToMeld(prepared, "hearts-run", [sixHearts.id]);
+    expect(attached.melds.a.find(meld => meld.id === "clubs-run")?.cards).toHaveLength(3);
+    expect(attached.melds.a.find(meld => meld.id === "hearts-run")?.cards.map(item => item.rank)).toEqual(["3", "4", "5", "6"]);
+  });
+
+  it("discards the selected card and hands the draw phase to the next seat", () => {
+    const source = createDemoState();
+    const discard = source.hands.north[0];
+    const discarded = discardCard({ ...source, phase: "play" }, discard.id);
+    expect(discarded.hands.north.some(card => card.id === discard.id)).toBe(false);
+    expect(discarded.discardPile.at(-1)?.id).toBe(discard.id);
+    expect(discarded.activePosition).toBe("east");
+    expect(discarded.phase).toBe("draw");
   });
 });

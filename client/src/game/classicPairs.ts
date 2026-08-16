@@ -11,6 +11,20 @@ export type MeldValidation = { valid: boolean; kind?: MeldKind; purity?: MeldPur
 
 export const isWild = (card: Card) => card.rank === "joker" || card.rank === "2";
 
+export type HandSortMode = "suit" | "rank";
+
+const suitOrder: Record<NonNullable<Card["suit"]>, number> = { clubs: 0, diamonds: 1, hearts: 2, spades: 3 };
+
+export function sortHand(cards: Card[], mode: HandSortMode): Card[] {
+  const rank = (card: Card) => card.rank === "joker" ? 15 : rankValue[card.rank];
+  const suit = (card: Card) => card.suit ? suitOrder[card.suit] : 4;
+  return [...cards].sort((left, right) => {
+    const primary = mode === "suit" ? suit(left) - suit(right) : rank(left) - rank(right);
+    const secondary = mode === "suit" ? rank(left) - rank(right) : suit(left) - suit(right);
+    return primary || secondary || left.deck - right.deck || left.id.localeCompare(right.id);
+  });
+}
+
 export function cardPoints(card: Card) {
   if (card.rank === "joker") return 30;
   if (card.rank === "2") return 20;

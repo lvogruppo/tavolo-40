@@ -1,0 +1,33 @@
+.table-felt .game-card { display: flex; align-items: stretch; justify-content: space-between; padding: 5px; }
+.table-felt .game-card-index { align-self: flex-start; display: grid; justify-items: start; line-height: .86; font-family: "DM Mono", monospace; }
+.table-felt .game-card-index b { font-size: 14px; line-height: 1; }
+.table-felt .game-card-index i { font-style: normal; font-size: 12px; line-height: 1; }
+.table-felt .game-card > strong { align-self: center; font-size: 25px; line-height: 1; font-weight: 500; opacity: .82; }
+.table-felt .game-card-small { padding: 2px; }
+.table-felt .game-card-small .game-card-index b { font-size: 7px; }
+.table-felt .game-card-small .game-card-index i { font-size: 6px; }
+.table-felt .game-card-small > strong { font-size: 11px; }
+.table-felt .meld-groups { display: flex; justify-content: center; align-items: flex-start; gap: 7px; min-height: 46px; }
+.table-felt .meld-group { display: flex; padding: 3px 5px; border: 1px dashed transparent; border-radius: 4px; background: transparent; }
+.table-felt .meld-group:not(:disabled) { cursor: pointer; }
+.table-felt .meld-group:not(:disabled):hover { border-color: rgba(241, 198, 125, .7); }
+.table-felt .meld-group-selected { border-color: #f1c67d; background: rgba(241, 198, 125, .12); box-shadow: 0 0 0 2px rgba(241, 198, 125, .14); }
+.table-felt .meld-group .game-card { margin-left: -6px; }
+.table-felt .meld-groups > em { color: #cfc4ae; font: 12px "DM Mono", monospace; font-style: normal; }
+.table-felt .hand-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 auto 7px; max-width: 650px; color: #d4c8b0; font: 9px "DM Mono", monospace; }
+.table-felt .hand-toolbar > div { display: flex; gap: 4px; }
+.table-felt .hand-toolbar button { border: 1px solid rgba(247, 226, 185, .36); background: rgba(8, 45, 40, .85); color: #f5e7cf; padding: 4px 6px; font-size: 9px; }
+.table-felt .hand-toolbar button.active { border-color: #f1c67d; color: #173a36; background: #e0b572; }
+.table-felt .practice-hand { justify-content: center; gap: 3px; overflow-x: auto; padding: 4px 4px 8px; scrollbar-color: #d6a970 transparent; }
+.table-felt .practice-hand .game-card { flex: 0 0 49px; width: 49px; height: 73px; margin: 0; transform: none !important; }
+.table-felt .practice-hand .game-card:hover { transform: translateY(-7px) !important; }
+
+@media (max-width: 600px) {
+  .table-felt .hand-toolbar { padding: 0 10px; font-size: 8px; }
+  .table-felt .hand-toolbar button { padding: 4px 5px; font-size: 8px; }
+  .table-felt .practice-hand { justify-content: flex-start; padding-left: 10px; }
+  .table-felt .practice-hand .game-card { flex-basis: 43px; width: 43px; height: 63px; }
+  .table-felt .game-card-index b { font-size: 12px; }
+  .table-felt .game-card-index i { font-size: 10px; }
+  .table-felt .game-card > strong { font-size: 21px; }
+}

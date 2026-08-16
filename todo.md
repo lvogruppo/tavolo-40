@@ -73,3 +73,6 @@
 - [x] Documentare il limite della verifica Club con un solo profilo reale e la copertura automatica sostitutiva dei flussi multi-membro.
 - [x] Correggere il flusso practice e disporre i quattro giocatori Classic Pairs intorno al tavolo, con mano utente in basso e aree di gioco centrali.
 - [x] Verificare desktop e mobile del nuovo tavolo practice, includendo turni, pesca, scarto e combinazioni.
+- [x] Correggere la validazione e l’attacco di carte naturali alle scale esistenti della practice, con messaggi di errore specifici quando l’azione non è lecita.
+- [x] Ordinare la mano practice per seme o valore e rendere seme e valore immediatamente leggibili nella parte alta di ogni carta.
+- [x] Rendere affidabile l’interazione di selezione, apertura, attacco e scarto delle carte con indicatori di stato chiari.
