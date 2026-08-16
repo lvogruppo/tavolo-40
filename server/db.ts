@@ -8,6 +8,7 @@ import { buildMatchSeatAssignments, queuePosition } from "../shared/matchmaking"
 import { canChangeClubRoles, canLeaveClub, canManageClubChallenges, canTransferClubOwnership } from "../shared/clubPermissions";
 import { determineWinningTeam } from "../shared/gameResult";
 import { calculateNextPlayerStats } from "../shared/playerStats";
+import { buildGameFinalization } from "../shared/gameFinalization";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -131,10 +132,11 @@ export async function finalizeMultiplayerGame(actorUserId: number, input: { tabl
   const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, input.tableId));
   if (seats.length !== 4) throw new Error("A 2v2 game requires four seated players");
   const now = Date.now();
-  const winningTeam = determineWinningTeam(input.teamAScore, input.teamBScore);
-  await db.update(games).set({ status: "finished", winningTeam, teamAScore: input.teamAScore, teamBScore: input.teamBScore, finishedAt: now, finalState: { source: "host_finalized", stateVersion: table.stateVersion } }).where(eq(games.id, game.id));
-  await db.update(gameTables).set({ status: "finished", phase: "complete", finishedAt: now, updatedAt: now, stateVersion: table.stateVersion + 1, state: { ...table.state, completed: true, scores: { a: input.teamAScore, b: input.teamBScore } } }).where(eq(gameTables.id, input.tableId));
-  await db.update(gameSeats).set({ status: "left", updatedAt: now }).where(eq(gameSeats.tableId, input.tableId));
+  const finalization = buildGameFinalization({ teamAScore: input.teamAScore, teamBScore: input.teamBScore, stateVersion: table.stateVersion, state: table.state, now });
+  const winningTeam = finalization.winningTeam;
+  await db.update(games).set(finalization.game).where(eq(games.id, game.id));
+  await db.update(gameTables).set(finalization.table).where(eq(gameTables.id, input.tableId));
+  await db.update(gameSeats).set(finalization.seats).where(eq(gameSeats.tableId, input.tableId));
   for (const seat of seats) {
     if (!seat.userId || seat.isAi) continue;
     const overview = await getOrCreatePlayerOverview(seat.userId);
