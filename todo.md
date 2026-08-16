@@ -64,3 +64,4 @@
 - [ ] Eseguire una scansione finale delle superfici attive e verificare visivamente il selettore lingua nelle viste principali.
 - [ ] Verificare il selettore lingua nella landing, nelle viste protette tramite UtilityDock e nel percorso invito/lobby, quindi aggiornare la scansione finale.
 - [ ] Verificare in stato autenticato il selettore lingua nel profilo/Community tramite UtilityDock e documentare che non ostacoli i flussi principali.
+- [x] Correggere il salvataggio dell’onboarding quando nickname, avatar e lingua già presenti vengono confermati senza modifiche.

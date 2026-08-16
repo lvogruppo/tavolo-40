@@ -16,11 +16,15 @@ export default function Profile() {
   const p = copy.profile;
   const [, setLocation] = useLocation();
   const overview = trpc.profile.me.useQuery(undefined, { enabled: isAuthenticated });
-  const saveProfile = trpc.profile.update.useMutation({ onSuccess: () => overview.refetch() });
+  const saveProfile = trpc.profile.update.useMutation({
+    onSuccess: () => { setEditing(false); setSaveStatus("success"); overview.refetch(); },
+    onError: () => setSaveStatus("error"),
+  });
   const [nickname, setNickname] = useState("");
   const [bio, setBio] = useState("");
   const [avatarKey, setAvatarKey] = useState<"jade" | "copper" | "plum" | "gold">("jade");
   const [editing, setEditing] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"success" | "error" | null>(null);
 
   useEffect(() => {
     if (!overview.data) return;
@@ -50,7 +54,7 @@ export default function Profile() {
     es: { nickname: "Apodo", bio: "Presentación", selectAvatar: "Elige avatar", jade: "Avatar jade", copper: "Avatar cobre", plum: "Avatar ciruela", gold: "Avatar dorado" },
     pt: { nickname: "Apelido", bio: "Apresentação", selectAvatar: "Escolha o avatar", jade: "Avatar jade", copper: "Avatar cobre", plum: "Avatar ameixa", gold: "Avatar ouro" },
   }[locale];
-  const submit = () => saveProfile.mutate({ nickname, bio: bio || null, avatarKey, locale });
+  const submit = () => { setSaveStatus(null); saveProfile.mutate({ nickname, bio: bio || null, avatarKey, locale }); };
 
   return <main className="profile-page">
     <header className="profile-header">
@@ -78,7 +82,8 @@ export default function Profile() {
           </select>
           <button onClick={submit} disabled={saveProfile.isPending}><Save size={15} /> {p.save}</button>
         </> : <button onClick={() => setEditing(true)}><Edit3 size={15} /> {p.edit}</button>}
-        {editing && profile.onboardingCompleted ? <button className="quiet-button" onClick={() => setEditing(false)}>{p.cancel}</button> : null}
+        {editing && profile.onboardingCompleted ? <button className="quiet-button" onClick={() => { setEditing(false); setSaveStatus(null); }}>{p.cancel}</button> : null}
+        {saveStatus ? <p className="profile-save-status" role="status">{saveStatus === "success" ? p.saveSuccess : p.saveError}</p> : null}
       </div>
     </section>
 
