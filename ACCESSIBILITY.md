@@ -27,8 +27,13 @@ Il percorso `/invite/invito-non-valido-000000000000` è stato verificato su view
 | Stati vuoti ed errore | Verificati visivamente lo storico e i badge vuoti del profilo, oltre all’invito non valido. I messaggi dinamici Club e torneo usano fallback localizzati. | Nessun dato fittizio o testo tecnico del backend è mostrato nelle superfici controllate. |
 | Selettore lingua pubblico | Cambio interattivo eseguito nella landing fra IT, EN, ES e PT; eseguito anche su invito non valido e lobby. Titoli, CTA, preview del tavolo, stato invito e stato vuoto della lobby si aggiornano senza ricariche o sovrapposizioni visibili. | Verificato per le superfici pubbliche. |
 | UtilityDock autenticato | In un profilo autenticato ma ancora in onboarding, il cambio tramite UtilityDock da italiano a spagnolo ha aggiornato intestazioni, CTA, stati vuoti e le etichette accessibili di nickname, biografia e avatar. La lingua italiana è stata ripristinata al termine della verifica. | Verificato nel profilo; per Community è necessario completare l’onboarding senza usare dati fittizi. |
+| Profilo mobile autenticato | Acquisita schermata completa a 375 × 812 del profilo in onboarding. I campi, i quattro avatar, il selettore lingua e il comando di salvataggio restano leggibili; statistiche, badge e storico vuoto si impilano senza sovrapposizioni. | Verificato. |
 
 > La revisione non sostituisce una prova end-to-end autenticata con quattro giocatori reali. I flussi Club, torneo, lobby e sala tavolo richiedono un profilo completato e dati reali, quindi restano soggetti al collaudo operativo indicato qui sotto.
+
+## Esclusioni dal perimetro di prodotto
+
+La scansione ha rilevato alcune etichette tecniche in `DashboardLayout` e `ComponentShowcase`, componenti ereditati dal template. Il router attivo di Tavolo 40 registra esclusivamente Home, Practice, Lobby, sala tavolo, invito, Community, Regole, Profilo, Classifica e pagina 404; i due componenti del template non sono quindi raggiungibili nell’esperienza di prodotto.
 
 ## Controlli da svolgere prima di un rilascio pubblico
 
