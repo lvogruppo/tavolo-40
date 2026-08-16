@@ -29,12 +29,32 @@ Il percorso `/invite/invito-non-valido-000000000000` è stato verificato su view
 | UtilityDock autenticato | In un profilo autenticato ma ancora in onboarding, il cambio tramite UtilityDock da italiano a spagnolo ha aggiornato intestazioni, CTA, stati vuoti e le etichette accessibili di nickname, biografia e avatar. La lingua italiana è stata ripristinata al termine della verifica. | Verificato nel profilo; per Community è necessario completare l’onboarding senza usare dati fittizi. |
 | Community autenticata | Dopo il completamento del profilo reale, il cambio tramite UtilityDock da italiano a spagnolo ha aggiornato titolo, navigazione, tab Club/Tornei/Chat, CTA e gli stati vuoti dell’area Community. La lingua italiana è stata ripristinata al termine della prova. | Verificato. |
 | Profilo mobile autenticato | Acquisita schermata completa a 375 × 812 del profilo in onboarding. I campi, i quattro avatar, il selettore lingua e il comando di salvataggio restano leggibili; statistiche, badge e storico vuoto si impilano senza sovrapposizioni. | Verificato. |
+| Tastiera nel tavolo practice | Avanzamento con Tab verificato nella navigazione e nei controlli iniziali del tavolo; il focus resta visibile su home, Regole e Reimposta senza attivare azioni di gioco. | Verificato senza modificare lo stato della mano. |
 
 > La revisione non sostituisce una prova end-to-end autenticata con quattro giocatori reali. I flussi Club, torneo, lobby e sala tavolo richiedono un profilo completato e dati reali, quindi restano soggetti al collaudo operativo indicato qui sotto.
 
 ## Esclusioni dal perimetro di prodotto
 
 La scansione ha rilevato alcune etichette tecniche in `DashboardLayout` e `ComponentShowcase`, componenti ereditati dal template. Il router attivo di Tavolo 40 registra esclusivamente Home, Practice, Lobby, sala tavolo, invito, Community, Regole, Profilo, Classifica e pagina 404; i due componenti del template non sono quindi raggiungibili nell’esperienza di prodotto.
+
+## Scansione finale delle superfici attive
+
+| Superficie | Esito della verifica | Note |
+| --- | --- | --- |
+| Landing | Verificata interattivamente in IT, EN, ES e PT. | Navigazione, CTA, preview e doppio selettore lingua leggibili. |
+| Lobby | Verificata autenticata con stato vuoto e selettore lingua. | Le azioni che creano una coda o un tavolo non sono state avviate per non modificare dati reali. |
+| Invito non valido | Verificato in italiano e inglese. | Stato scaduto, CTA e UtilityDock raggiungibili. |
+| Profilo | Verificato autenticato, desktop e mobile. | Salvataggio invariato confermato con esito visibile; stati vuoti leggibili. |
+| Community | Verificata autenticata in italiano e spagnolo. | Tab, CTA e stati vuoti Club/Tornei/Chat aggiornano correttamente la lingua. |
+| Regole e classifica | Verificate autenticate. | Contenuto, CTA e UtilityDock restano leggibili e raggiungibili. |
+| Practice | Verificata autenticata senza iniziare o salvare una mano. | Comandi carta, pile, cronologia e focus dei controlli sono visibili. |
+| 404 | Verificata visivamente. | Messaggio e ritorno alla home disponibili. |
+| Sala tavolo 2v2 | Verificata con un tavolo privato temporaneo autorizzato. | Stato 1/4, quattro posti, chat, navigazione e UtilityDock restano leggibili; il cambio IT/EN aggiorna la stanza e l’italiano è stato ripristinato. |
+| Aree Club | Verificate con un Club temporaneo autorizzato. | Elenco, posto proprietario, classifica, sfide senza proposte e chat Club vuota risultano leggibili e senza feedback tecnici. |
+| Gestione Club | Verificata tecnicamente in quattro lingue e visivamente nel caso del solo proprietario. | Il ruolo proprietario visualizza il proprio posto senza un’uscita o un trasferimento ingannevole quando manca un altro membro. I messaggi di successo e fallimento per uscita, ruolo e proprietà sono centralizzati in `clubLocale`, verificati dalla suite automatica; i casi backend di successo e permesso negato sono coperti senza creare un secondo account fittizio. |
+
+> **Limite controllato della verifica Club.** Le azioni di cambio ruolo, trasferimento proprietà e uscita come membro richiedono almeno due profili autenticati. L’utente ha confermato di non poter creare un secondo accesso; per non inserire identità artificiali o modificare account di terzi, la verifica visuale si è limitata al guardrail del proprietario singolo. I casi di successo, fallimento e autorizzazione dei flussi multi-membro restano coperti dalle suite backend `clubFlows.test.ts` e `clubPermissions.test.ts`, mentre i testi mostrati all’utente sono coperti da `clubLocale.test.ts` nelle quattro lingue.
+| Matchmaking pubblico | Verificato con il profilo autorizzato dopo la creazione di un tavolo privato. | La ricerca rapida apre la coda pubblica al posto di riaprire il tavolo privato; l’uscita dalla coda ripristina lo stato iniziale. Il ramo di riempimento con quattro giocatori, che richiederebbe tre account reali aggiuntivi, è coperto dal test backend con assegnazione north/east/south/west e svuotamento della coda. |
 
 ## Controlli da svolgere prima di un rilascio pubblico
 

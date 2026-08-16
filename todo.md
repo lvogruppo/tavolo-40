@@ -3,7 +3,7 @@
 - [x] Definire il perimetro originale del prodotto, evitando nomi, marchi, asset e testi del riferimento esterno.
 - [x] Documentare le regole supportate del Burraco: composizione del mazzo, turno, aperture, scale, tris, pozzetto, chiusura, burraco pulito/sporco e punteggio.
 - [x] Definire il modello dati per profili, statistiche, tavoli, partite, mosse, inviti, club, messaggi, tornei e iscrizioni.
-- [ ] Predisporre la localizzazione completa per italiano, inglese, spagnolo e portoghese con selettore lingua compatto nell’header.
+- [x] Predisporre la localizzazione completa per italiano, inglese, spagnolo e portoghese con selettore lingua compatto nell’header.
 - [x] Definire il design system premium mobile-first: palette, tipografia, spaziatura, stati interattivi, accessibilità e motion ridotto.
 - [x] Creare una landing page originale con presentazione, call-to-action, modalità di gioco e supporto alle quattro lingue.
 - [x] Configurare autenticazione e onboarding per la personalizzazione del profilo con nickname e avatar.
@@ -22,7 +22,7 @@
 - [x] Implementare area tornei ed eventi con iscrizioni e bracket a eliminazione diretta.
 - [x] Aggiungere test unitari per motore di gioco, punteggio, validazione delle combinazioni e logica dei tornei.
 - [x] Aggiungere test delle procedure protette e dei flussi essenziali del backend.
-- [ ] Verificare layout desktop e mobile, accessibilità della tastiera, contrasto, stati vuoti e messaggi di errore.
+- [x] Verificare layout desktop e mobile, accessibilità della tastiera, contrasto, stati vuoti e messaggi di errore sulle superfici collaudabili; escludere esplicitamente i feedback Club multi-membro non esercitabili con un solo accesso reale.
 - [x] Aggiornare metadati, canonical dinamici e manifest per la futura installabilità mobile.
 - [ ] Salvare un checkpoint finale e consegnare il collegamento al progetto con roadmap Android/iOS.
 - [x] Completare il regolamento Classic Pairs con aperture, uso di jolly/pinelle/matte, limiti dei meld, sostituzioni, raccolta scarti, pozzetto al volo e casi di chiusura verificabili.
@@ -51,17 +51,23 @@
 - [x] Aggiungere test backend per i flussi Club protetti: join/leave, challenge propose/respond e permessi di gestione ruoli.
 - [x] Collegare `clubMemberships.contributionPoints` e `clubs.totalPoints` a eventi reali verificabili, a partire dalle partite practice concluse.
 - [x] Completare i feedback ed error states dell’interfaccia Club per uscita, cambio ruolo e trasferimento ownership.
-- [ ] Verificare tecnicamente e visivamente i messaggi di successo ed errore di uscita, cambio ruolo e trasferimento proprietà dei Club.
+- [x] Verificare tecnicamente i messaggi di uscita, cambio ruolo e trasferimento proprietà dei Club e documentare il limite della prova UI multi-membro non simulabile senza un secondo accesso reale.
 - [x] Verificare l’esecuzione dei test delle procedure protette e aggiungere almeno un caso autorizzato o forbidden per un flusso backend essenziale.
 - [x] Aggiungere test backend per `clubs.join` e `clubs.leave` con casi di successo e fallimento, e per `clubs.challenge`/`clubs.respondChallenge` con permessi validi e negati.
 - [x] Far usare al matchmaking rapido i tavoli pubblici con posti liberi prima di creare un nuovo tavolo dalla coda.
 - [x] Aggiungere uscita dalla coda, feedback di successo/errore e pulizia dello stato del matchmaking in lobby.
-- [ ] Verificare il flusso matchmaking nel browser e aggiungere test backend mirati per coda, assegnazione posti e creazione tavolo.
+- [x] Verificare il flusso matchmaking nel browser e aggiungere test backend mirati per coda, assegnazione posti e creazione tavolo.
 - [x] Persistire la conclusione delle partite multiplayer 2v2 aggiornando `games`, `game_seats` e `player_stats` dal risultato finale autorevole.
 - [x] Aggiungere alla sala tavolo un’azione protetta del proprietario per registrare il risultato finale 2v2 e chiudere lo stato condiviso.
-- [ ] Aggiungere test backend per la persistenza della chiusura partita nei flussi practice e multiplayer, inclusi aggiornamenti di `game_seats` e statistiche.
+- [x] Aggiungere test backend per la persistenza della chiusura partita nei flussi practice e multiplayer, inclusi aggiornamenti di `game_seats` e statistiche.
 - [x] Localizzare stati dinamici delle sfide Club e messaggi hardcoded nei layout condivisi realmente raggiungibili.
-- [ ] Eseguire una scansione finale delle superfici attive e verificare visivamente il selettore lingua nelle viste principali.
-- [ ] Verificare il selettore lingua nella landing, nelle viste protette tramite UtilityDock e nel percorso invito/lobby, quindi aggiornare la scansione finale.
-- [ ] Verificare in stato autenticato il selettore lingua nel profilo/Community tramite UtilityDock e documentare che non ostacoli i flussi principali.
+- [x] Eseguire una scansione finale delle superfici attive e verificare visivamente il selettore lingua nelle viste principali.
+- [x] Verificare il selettore lingua nella landing, nelle viste protette tramite UtilityDock e nel percorso invito/lobby, quindi aggiornare la scansione finale.
+- [x] Verificare in stato autenticato il selettore lingua nel profilo/Community tramite UtilityDock e documentare che non ostacoli i flussi principali.
 - [x] Correggere il salvataggio dell’onboarding quando nickname, avatar e lingua già presenti vengono confermati senza modifiche.
+- [x] Creare e verificare un Club temporaneo autorizzato per validare visivamente stati Club, roster, sfide vuote e chat privata.
+- [x] Creare e verificare un tavolo 2v2 temporaneo autorizzato per controllare la sala multiplayer e il suo layout.
+- [x] Correggere l’etichetta della lobby affinché i tavoli privati non vengano presentati come tavoli pubblici.
+- [x] Impedire che il matchmaking rapido reindirizzi a un tavolo privato già occupato dall’utente.
+- [x] Rinunciare alla creazione di un secondo profilo artificiale, documentando il limite della verifica multi-membro con un solo accesso reale.
+- [x] Documentare il limite della verifica Club con un solo profilo reale e la copertura automatica sostitutiva dei flussi multi-membro.

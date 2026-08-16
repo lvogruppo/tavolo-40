@@ -98,8 +98,8 @@ export async function listPublicLobbyTables() {
   const db = await getDb();
   if (!db) return [];
   const tables = await db.select({ id: gameTables.id, mode: gameTables.mode, hostUserId: gameTables.hostUserId, createdAt: gameTables.createdAt, updatedAt: gameTables.updatedAt })
-    .from(gameTables).where(eq(gameTables.status, "waiting")).orderBy(desc(gameTables.updatedAt)).limit(30);
-  return Promise.all(tables.map(async table => ({ ...table, seatCount: (await db.select({ position: gameSeats.position }).from(gameSeats).where(eq(gameSeats.tableId, table.id))).length })));
+    .from(gameTables).where(and(eq(gameTables.status, "waiting"), eq(gameTables.mode, "public_2v2"))).orderBy(desc(gameTables.updatedAt)).limit(30);
+  return Promise.all(tables.filter(table => table.mode === "public_2v2").map(async table => ({ ...table, seatCount: (await db.select({ position: gameSeats.position }).from(gameSeats).where(eq(gameSeats.tableId, table.id))).length })));
 }
 
 export async function getLobbyInvite(token: string) {
@@ -178,11 +178,11 @@ export async function joinLobbyTable(userId: number, tableId: string) {
 export async function quickMatch(userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const activeSeat = (await db.select({ tableId: gameSeats.tableId, status: gameTables.status }).from(gameSeats).innerJoin(gameTables, eq(gameSeats.tableId, gameTables.id)).where(eq(gameSeats.userId, userId)).limit(1))[0];
-  if (activeSeat) return { tableId: activeSeat.tableId, status: activeSeat.status, alreadySeated: true, queued: false, position: undefined };
+  const activeSeat = (await db.select({ tableId: gameSeats.tableId, status: gameTables.status, mode: gameTables.mode }).from(gameSeats).innerJoin(gameTables, eq(gameSeats.tableId, gameTables.id)).where(and(eq(gameSeats.userId, userId), eq(gameTables.mode, "public_2v2"))).limit(1))[0];
+  if (activeSeat?.mode === "public_2v2") return { tableId: activeSeat.tableId, status: activeSeat.status, alreadySeated: true, queued: false, position: undefined };
   const existing = (await db.select().from(matchmakingQueue).where(eq(matchmakingQueue.userId, userId)).limit(1))[0];
-  const waitingTables = await db.select({ id: gameTables.id }).from(gameTables).where(eq(gameTables.status, "waiting")).orderBy(asc(gameTables.createdAt)).limit(30);
-  for (const table of waitingTables) {
+  const waitingTables = await db.select({ id: gameTables.id, mode: gameTables.mode }).from(gameTables).where(and(eq(gameTables.status, "waiting"), eq(gameTables.mode, "public_2v2"))).orderBy(asc(gameTables.createdAt)).limit(30);
+  for (const table of waitingTables.filter(table => table.mode === "public_2v2")) {
     const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, table.id));
     if (seats.length < 4 && !seats.some(seat => seat.userId === userId)) {
       if (existing) await db.delete(matchmakingQueue).where(eq(matchmakingQueue.userId, userId));
