@@ -26,6 +26,7 @@ Il percorso `/invite/invito-non-valido-000000000000` è stato verificato su view
 | Focus e movimento | Scansione statica di `focus-visible` e `prefers-reduced-motion` nei fogli e componenti dell’interfaccia. | Sono presenti indicatori di focus e regole per la riduzione del movimento. |
 | Stati vuoti ed errore | Verificati visivamente lo storico e i badge vuoti del profilo, oltre all’invito non valido. I messaggi dinamici Club e torneo usano fallback localizzati. | Nessun dato fittizio o testo tecnico del backend è mostrato nelle superfici controllate. |
 | Selettore lingua pubblico | Cambio interattivo eseguito nella landing fra IT, EN, ES e PT; eseguito anche su invito non valido e lobby. Titoli, CTA, preview del tavolo, stato invito e stato vuoto della lobby si aggiornano senza ricariche o sovrapposizioni visibili. | Verificato per le superfici pubbliche. |
+| UtilityDock autenticato | In un profilo autenticato ma ancora in onboarding, il cambio tramite UtilityDock da italiano a spagnolo ha aggiornato intestazioni, CTA, stati vuoti e le etichette accessibili di nickname, biografia e avatar. La lingua italiana è stata ripristinata al termine della verifica. | Verificato nel profilo; per Community è necessario completare l’onboarding senza usare dati fittizi. |
 
 > La revisione non sostituisce una prova end-to-end autenticata con quattro giocatori reali. I flussi Club, torneo, lobby e sala tavolo richiedono un profilo completato e dati reali, quindi restano soggetti al collaudo operativo indicato qui sotto.
 

@@ -7,6 +7,7 @@ import { buildEliminationBracket } from "../shared/tournamentBracket";
 import { buildMatchSeatAssignments, queuePosition } from "../shared/matchmaking";
 import { canChangeClubRoles, canLeaveClub, canManageClubChallenges, canTransferClubOwnership } from "../shared/clubPermissions";
 import { determineWinningTeam } from "../shared/gameResult";
+import { calculateNextPlayerStats } from "../shared/playerStats";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -140,7 +141,7 @@ export async function finalizeMultiplayerGame(actorUserId: number, input: { tabl
     const teamScore = seat.team === "a" ? input.teamAScore : input.teamBScore;
     const won = winningTeam === seat.team;
     const drawn = winningTeam === null;
-    const next = { gamesPlayed: overview.stats.gamesPlayed + 1, wins: overview.stats.wins + (won ? 1 : 0), losses: overview.stats.losses + (!won && !drawn ? 1 : 0), draws: overview.stats.draws + (drawn ? 1 : 0), totalPoints: overview.stats.totalPoints + teamScore, bestScore: Math.max(overview.stats.bestScore, teamScore), experience: overview.stats.experience + 25 + (won ? 25 : 0), level: Math.max(1, Math.floor((overview.stats.experience + 25 + (won ? 25 : 0)) / 250) + 1), currentStreak: won ? overview.stats.currentStreak + 1 : 0, bestStreak: won ? Math.max(overview.stats.bestStreak, overview.stats.currentStreak + 1) : overview.stats.bestStreak, updatedAt: now };
+    const next = calculateNextPlayerStats(overview.stats, { score: teamScore, outcome: drawn ? "draw" : won ? "won" : "lost", updatedAt: now });
     await db.update(playerStats).set(next).where(eq(playerStats.userId, seat.userId));
     const memberships = await db.select({ clubId: clubMemberships.clubId, contributionPoints: clubMemberships.contributionPoints, totalPoints: clubs.totalPoints }).from(clubMemberships).innerJoin(clubs, eq(clubMemberships.clubId, clubs.id)).where(eq(clubMemberships.userId, seat.userId));
     for (const membership of memberships) {
@@ -469,7 +470,7 @@ export async function recordPracticeResult(userId: number, input: { playerScore:
   ]);
   await db.insert(games).values({ id: gameId, tableId, status: "finished", winningTeam: tied ? null : won ? "a" : "b", teamAScore: input.playerScore, teamBScore: input.opponentScore, startedAt: now, finishedAt: now, finalState: { source: "validated_practice" } });
   const overview = await getOrCreatePlayerOverview(userId);
-  const nextStats = { gamesPlayed: overview.stats.gamesPlayed + 1, wins: overview.stats.wins + (won ? 1 : 0), losses: overview.stats.losses + (!won && !tied ? 1 : 0), draws: overview.stats.draws + (tied ? 1 : 0), totalPoints: overview.stats.totalPoints + input.playerScore, bestScore: Math.max(overview.stats.bestScore, input.playerScore), experience: overview.stats.experience + 25 + (won ? 25 : 0), level: Math.max(1, Math.floor((overview.stats.experience + 25 + (won ? 25 : 0)) / 250) + 1), currentStreak: won ? overview.stats.currentStreak + 1 : 0, bestStreak: won ? Math.max(overview.stats.bestStreak, overview.stats.currentStreak + 1) : overview.stats.bestStreak, updatedAt: now };
+  const nextStats = calculateNextPlayerStats(overview.stats, { score: input.playerScore, outcome: tied ? "draw" : won ? "won" : "lost", updatedAt: now });
   await db.update(playerStats).set(nextStats).where(eq(playerStats.userId, userId));
   const memberships = await db.select({ clubId: clubMemberships.clubId, contributionPoints: clubMemberships.contributionPoints, totalPoints: clubs.totalPoints })
     .from(clubMemberships)
