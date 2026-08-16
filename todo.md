@@ -24,7 +24,7 @@
 - [x] Aggiungere test delle procedure protette e dei flussi essenziali del backend.
 - [x] Verificare layout desktop e mobile, accessibilità della tastiera, contrasto, stati vuoti e messaggi di errore sulle superfici collaudabili; escludere esplicitamente i feedback Club multi-membro non esercitabili con un solo accesso reale.
 - [x] Aggiornare metadati, canonical dinamici e manifest per la futura installabilità mobile.
-- [ ] Salvare un checkpoint finale e consegnare il collegamento al progetto con roadmap Android/iOS.
+- [x] Salvare un checkpoint finale e consegnare il collegamento al progetto con roadmap Android/iOS.
 - [x] Completare il regolamento Classic Pairs con aperture, uso di jolly/pinelle/matte, limiti dei meld, sostituzioni, raccolta scarti, pozzetto al volo e casi di chiusura verificabili.
 - [x] Generare, revisionare e applicare la migrazione del modello dati senza operazioni distruttive.
 - [x] Aggiungere CTA separate per registrazione e accesso nella landing, in tutte le quattro lingue.
@@ -71,3 +71,5 @@
 - [x] Impedire che il matchmaking rapido reindirizzi a un tavolo privato già occupato dall’utente.
 - [x] Rinunciare alla creazione di un secondo profilo artificiale, documentando il limite della verifica multi-membro con un solo accesso reale.
 - [x] Documentare il limite della verifica Club con un solo profilo reale e la copertura automatica sostitutiva dei flussi multi-membro.
+- [x] Correggere il flusso practice e disporre i quattro giocatori Classic Pairs intorno al tavolo, con mano utente in basso e aree di gioco centrali.
+- [x] Verificare desktop e mobile del nuovo tavolo practice, includendo turni, pesca, scarto e combinazioni.

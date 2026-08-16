@@ -1,0 +1,36 @@
+.game-layout { padding-top: 24px; padding-bottom: 24px; }
+.table-felt { min-height: clamp(505px, calc(100vh - 150px), 620px); }
+
+.table-felt .seat { gap: 7px; color: #eee8d9; text-align: left; transition: transform .18s ease, filter .18s ease; }
+.table-felt .seat > div { display: grid; gap: 2px; }
+.table-felt .seat b { font: 600 11px "DM Sans", sans-serif; letter-spacing: .02em; }
+.table-felt .seat small { color: #cfc2a8; font: 8px "DM Mono", monospace; letter-spacing: .05em; }
+.table-felt .seat-active { filter: drop-shadow(0 0 9px rgba(235, 194, 115, .5)); }
+.table-felt .seat-active .seat-avatar { border-color: #f1c67d; box-shadow: 0 0 0 3px rgba(241, 198, 125, .18); }
+.table-felt .seat-south { top: 42px; bottom: auto; left: 50%; transform: translateX(-50%); flex-direction: row; align-items: center; }
+.table-felt .seat-east { top: 50%; right: 18px; transform: translateY(-50%); flex-direction: column; align-items: center; text-align: center; }
+.table-felt .seat-west { top: 50%; left: 18px; transform: translateY(-50%); flex-direction: column; align-items: center; text-align: center; }
+.table-felt .seat-east > div, .table-felt .seat-west > div { text-align: center; }
+.table-felt .seat-north { bottom: 127px; left: 50%; transform: translateX(-50%); flex-direction: row; align-items: center; z-index: 3; }
+.table-felt .player-avatar { background: rgba(241, 198, 125, .13); border-color: #f1c67d; color: #f5d49b; }
+
+.table-felt .team-melds { top: 128px; width: min(510px, 63%); min-width: 0; gap: 24px; }
+.table-felt .meld-strip { min-width: 0; flex: 1; }
+.table-felt .table-piles { top: 46%; gap: 45px; }
+.table-felt .table-notice { top: 59%; }
+.table-felt .turn-history { bottom: 157px; left: 16px; max-width: 170px; }
+.table-felt .hand-dock { width: 92%; padding-top: 16px; }
+.table-felt .practice-hand { min-height: 85px; }
+
+@media (max-width: 600px) {
+  .table-felt { min-height: 605px; }
+  .table-felt .seat-south { top: 36px; }
+  .table-felt .seat-east { right: 9px; }
+  .table-felt .seat-west { left: 9px; }
+  .table-felt .seat-north { bottom: 117px; }
+  .table-felt .team-melds { top: 103px; width: 68%; gap: 5px; transform: translateX(-50%) scale(.82); }
+  .table-felt .table-piles { top: 43%; gap: 23px; }
+  .table-felt .table-notice { top: 56%; width: 76%; }
+  .table-felt .turn-history { bottom: 153px; left: 11px; max-width: 125px; }
+  .table-felt .hand-dock { width: 104%; }
+}

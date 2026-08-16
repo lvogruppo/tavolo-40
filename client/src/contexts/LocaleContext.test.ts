@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { languageOptionLabels } from "@/components/LanguageSwitcher";
+import { practiceCopy } from "@/lib/practiceLocale";
 import { localeDictionaries, supportedLocales } from "./LocaleContext";
 
 describe("catalogo di localizzazione", () => {
@@ -13,6 +14,9 @@ describe("catalogo di localizzazione", () => {
       expect(copy.nav.leaderboard).toBeTruthy();
       expect(copy.profile.save).toBeTruthy();
       expect(languageOptionLabels[locale]).toMatch(/^[A-Z]{2}$/);
+      expect(practiceCopy[locale].you).toBeTruthy();
+      expect(practiceCopy[locale].partner).toBeTruthy();
+      expect(practiceCopy[locale].cards).toBeTruthy();
     }
   });
 });

@@ -47,7 +47,7 @@ La scansione ha rilevato alcune etichette tecniche in `DashboardLayout` e `Compo
 | Profilo | Verificato autenticato, desktop e mobile. | Salvataggio invariato confermato con esito visibile; stati vuoti leggibili. |
 | Community | Verificata autenticata in italiano e spagnolo. | Tab, CTA e stati vuoti Club/Tornei/Chat aggiornano correttamente la lingua. |
 | Regole e classifica | Verificate autenticate. | Contenuto, CTA e UtilityDock restano leggibili e raggiungibili. |
-| Practice | Verificata autenticata senza iniziare o salvare una mano. | Comandi carta, pile, cronologia e focus dei controlli sono visibili. |
+| Practice | Verificata autenticata sul nuovo tavolo 2v2, desktop e mobile. | I quattro posti North/South/East/West, la mano locale in basso, pile e comandi touch restano leggibili. Nel browser sono stati esercitati pesca, scarto, ritorno del turno dopo le tre IA, apertura della scala 3-4-5 di fiori e attacco del 6 di fiori; cronologia e area centrale si aggiornano correttamente. |
 | 404 | Verificata visivamente. | Messaggio e ritorno alla home disponibili. |
 | Sala tavolo 2v2 | Verificata con un tavolo privato temporaneo autorizzato. | Stato 1/4, quattro posti, chat, navigazione e UtilityDock restano leggibili; il cambio IT/EN aggiorna la stanza e l’italiano è stato ripristinato. |
 | Aree Club | Verificate con un Club temporaneo autorizzato. | Elenco, posto proprietario, classifica, sfide senza proposte e chat Club vuota risultano leggibili e senza feedback tecnici. |
