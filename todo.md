@@ -98,3 +98,10 @@
 - [x] Verificare che un non-host e un tavolo già avviato non possano aggiornare regole private.
 - [x] Correggere il riepilogo localizzato della scadenza invito per distinguere correttamente singolare e plurale.
 - [x] Preservare le regole private nello stato e nel risultato iniziale quando il tavolo passa da attesa a partita 2v2.
+- [x] Analizzare il video condiviso della partita e trasformare le osservazioni funzionali in un backlog originale della Practice.
+- [x] Introdurre nella Practice una fase esplicita di scelta tra tallone e raccolta del pozzo degli scarti, con raccolta completa, vincolo sullo scarto unico e transizione guidata al gioco.
+- [x] Aggiungere una regressione di motore e browser per raccolta del pozzo → scarto → turno successivo, inclusa la mano aggiornata e il ritorno a scelta pesca.
+- [x] Correggere il rendering della pila degli scarti vuota dopo la raccolta del pozzo, evitando errori della Practice.
+- [ ] Aggiungere riordino manuale della mano con alternativa accessibile da tastiera, oltre agli ordinamenti automatici esistenti.
+- [ ] Aggiungere anteprima e validazione localizzata per aperture/attacchi di combinazioni, più stato Burraco e requisiti di chiusura.
+- [x] Correggere la selezione delle carte nella mano estesa dopo la raccolta del pozzo e verificare lo scarto conclusivo.

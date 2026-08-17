@@ -117,17 +117,17 @@ export function createClassicPairsState(random?: () => number): ClassicPairsStat
   const hands = { north: deck.splice(0, 11), east: deck.splice(0, 11), south: deck.splice(0, 11), west: deck.splice(0, 11) };
   const pozzetti: [Card[], Card[]] = [deck.splice(0, 11), deck.splice(0, 11)];
   const discardPile = [deck.shift()!];
-  return { phase: "draw", activePosition: "north", hands, drawPile: deck, discardPile, pozzetti, takenPozzetto: { a: false, b: false }, melds: { a: [], b: [] }, turnNumber: 1 };
+  return { phase: "choose", activePosition: "north", hands, drawPile: deck, discardPile, pozzetti, takenPozzetto: { a: false, b: false }, melds: { a: [], b: [] }, turnNumber: 1 };
 }
 
 export function drawCard(state: ClassicPairsState): ClassicPairsState {
-  if (state.phase !== "draw" || state.drawPile.length <= 2) throw new Error("The draw pile is not available.");
+  if (state.phase !== "choose" || state.drawPile.length <= 2) throw new Error("The draw pile is not available.");
   const card = state.drawPile[state.drawPile.length - 1];
   return { ...state, phase: "play", drawPile: state.drawPile.slice(0, -1), hands: { ...state.hands, [state.activePosition]: [...state.hands[state.activePosition], card] } };
 }
 
 export function takeDiscardPile(state: ClassicPairsState): ClassicPairsState {
-  if (state.phase !== "draw" || state.discardPile.length === 0) throw new Error("The discard pile is not available.");
+  if (state.phase !== "choose" || state.discardPile.length < 2) throw new Error("The discard pile needs at least two cards.");
   return { ...state, phase: "play", discardPile: [], hands: { ...state.hands, [state.activePosition]: [...state.hands[state.activePosition], ...state.discardPile] } };
 }
 
@@ -182,7 +182,7 @@ export function discardCard(state: ClassicPairsState, cardId: string): ClassicPa
   const card = hand.find(candidate => candidate.id === cardId);
   if (!card) throw new Error("Select a card from your hand.");
   const followingSeat = nextSeat(state.activePosition);
-  return { ...state, phase: "draw", activePosition: followingSeat, turnNumber: state.turnNumber + 1, hands: { ...state.hands, [state.activePosition]: hand.filter(candidate => candidate.id !== cardId) }, discardPile: [...state.discardPile, card] };
+  return { ...state, phase: "choose", activePosition: followingSeat, turnNumber: state.turnNumber + 1, hands: { ...state.hands, [state.activePosition]: hand.filter(candidate => candidate.id !== cardId) }, discardPile: [...state.discardPile, card] };
 }
 
 export function closeHand(state: ClassicPairsState, finalDiscardId: string): ClassicPairsState {

@@ -163,8 +163,16 @@
 
 .table-felt .hand-toolbar { max-width: none; margin-bottom: 5px; }
 .table-felt .hand-controls { margin-bottom: 6px; }
-.table-felt .practice-hand { min-height: 101px; }
-.table-felt .practice-hand .game-card { flex-basis: 60px; width: 60px; height: 91px; }
+.table-felt .practice-hand {
+  min-height: 101px;
+  justify-content: flex-start;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 4px 4px 8px;
+  scrollbar-width: thin;
+  touch-action: pan-x;
+}
+.table-felt .practice-hand .game-card { flex: 0 0 60px; width: 60px; height: 91px; }
 
 .table-felt.motion-deal .seat { animation: practiceDealIn .52s cubic-bezier(.23, 1, .32, 1) both; }
 .table-felt.motion-deal .seat-south { animation-delay: .08s; }
@@ -223,7 +231,7 @@
   .table-felt .hand-dock { width: 100%; padding: 4px 8px 6px; }
   .table-felt .hand-toolbar { padding: 0; margin-bottom: 3px; }
   .table-felt .practice-hand { min-height: 70px; }
-  .table-felt .practice-hand .game-card { flex-basis: 43px; width: 43px; height: 65px; }
+  .table-felt .practice-hand .game-card { flex: 0 0 43px; width: 43px; height: 65px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

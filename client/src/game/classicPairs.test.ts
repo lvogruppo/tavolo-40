@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Card, Meld } from "@shared/game/contracts";
-import { attachToMeld, canClose, cardPoints, closeHand, createDeck, createDemoState, discardCard, isBurraco, makeMeld, openMeld, replaceWildCard, scoreTeam, sortHand, takePozzetto, validateMeld } from "./classicPairs";
+import { attachToMeld, canClose, cardPoints, closeHand, createDeck, createDemoState, discardCard, drawCard, isBurraco, makeMeld, openMeld, replaceWildCard, scoreTeam, sortHand, takeDiscardPile, takePozzetto, validateMeld } from "./classicPairs";
 
 const card = (rank: Card["rank"], suit: Card["suit"] = "clubs"): Card => ({ id: `${rank}-${suit}-test`, rank, suit: rank === "joker" ? null : suit, deck: 1 });
 
@@ -94,13 +94,35 @@ describe("Classic Pairs game engine", () => {
     expect(attached.melds.a.find(meld => meld.id === "hearts-run")?.cards.map(item => item.rank)).toEqual(["3", "4", "5", "6"]);
   });
 
-  it("discards the selected card and hands the draw phase to the next seat", () => {
+  it("requires a choice between the tallone and a discard pile with at least two cards", () => {
+    const source = createDemoState();
+    expect(source.phase).toBe("choose");
+    expect(drawCard(source).phase).toBe("play");
+    expect(() => takeDiscardPile(source)).toThrow("at least two cards");
+    const taken = takeDiscardPile({ ...source, discardPile: [...source.discardPile, card("K", "hearts")] });
+    expect(taken.phase).toBe("play");
+    expect(taken.discardPile).toEqual([]);
+    expect(taken.hands.north).toHaveLength(source.hands.north.length + 2);
+  });
+
+  it("returns to the next seat choice after taking the discard pile and discarding", () => {
+    const source = createDemoState();
+    const taken = takeDiscardPile({ ...source, discardPile: [...source.discardPile, card("K", "hearts")] });
+    const discardedCard = taken.hands.north[0];
+    const next = discardCard(taken, discardedCard.id);
+    expect(next.hands.north).toHaveLength(source.hands.north.length + 1);
+    expect(next.discardPile.map(card => card.id)).toEqual([discardedCard.id]);
+    expect(next.activePosition).toBe("east");
+    expect(next.phase).toBe("choose");
+  });
+
+  it("discards the selected card and hands the choice phase to the next seat", () => {
     const source = createDemoState();
     const discard = source.hands.north[0];
     const discarded = discardCard({ ...source, phase: "play" }, discard.id);
     expect(discarded.hands.north.some(card => card.id === discard.id)).toBe(false);
     expect(discarded.discardPile.at(-1)?.id).toBe(discard.id);
     expect(discarded.activePosition).toBe("east");
-    expect(discarded.phase).toBe("draw");
+    expect(discarded.phase).toBe("choose");
   });
 });

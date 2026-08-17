@@ -30,7 +30,7 @@ export type PlayerHand = {
 };
 
 export type ClassicPairsState = {
-  phase: "draw" | "play" | "discard" | "complete";
+  phase: "choose" | "play" | "discard" | "complete";
   activePosition: SeatPosition;
   hands: Record<SeatPosition, Card[]>;
   drawPile: Card[];
@@ -49,4 +49,3 @@ export type ScoreBreakdown = {
   remainingCardsPenalty: number;
   total: number;
 };
-

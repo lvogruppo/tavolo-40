@@ -17,7 +17,7 @@ export function isUrgentTurn(seconds: number) {
 }
 
 export function expirePracticeTurn(state: ClassicPairsState) {
-  const afterDraw = state.phase === "draw" ? drawCard(state) : state;
+  const afterDraw = state.phase === "choose" ? drawCard(state) : state;
   const hand = [...afterDraw.hands[afterDraw.activePosition]].sort((a, b) => cardPoints(a) - cardPoints(b));
   if (!hand.length) return afterDraw;
   return discardCard(afterDraw, hand[0].id);

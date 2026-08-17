@@ -18,7 +18,7 @@ describe("practice dynamics", () => {
     expect(isUrgentTurn(0)).toBe(true);
   });
 
-  it("draws and discards deterministically when time expires in draw phase", () => {
+  it("draws and discards deterministically when time expires in choice phase", () => {
     const state = createDemoState();
     const next = expirePracticeTurn(state);
     expect(next.activePosition).toBe("east");
