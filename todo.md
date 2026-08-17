@@ -80,3 +80,10 @@
 - [x] Verificare il nuovo campo da gioco a pieno schermo su desktop e mobile, preservando pesca, scarto, combinazioni e comandi accessibili.
 - [x] Verificare dopo il ridisegno full-screen l’attacco a una scala e lo scarto nel browser, inclusi i target cliccabili centrali e inferiori.
 - [x] Eseguire un controllo interattivo mobile dei controlli practice oppure documentarne il limite tecnico del browser di verifica.
+- [x] Aggiungere un timer di turno accessibile, stati visivi dei quattro giocatori e indicazione del giocatore attivo nella Practice.
+- [x] Aggiungere micro-animazioni originali per distribuzione iniziale, pescata, scarto e avanzamento turno, rispettando `prefers-reduced-motion`.
+- [x] Verificare flussi, movimento ridotto e resa desktop/mobile delle nuove dinamiche Practice.
+- [ ] Verificare con Tab/Shift+Tab e attivazione Enter/Space la raggiungibilità reale di Pesca carta, una carta della mano e un’azione Practice, senza focus programmatico.
+- [x] Verificare pescata e selezione carta nel browser e coprire con test la chiusura automatica del turno dopo le nuove dinamiche.
+- [x] Verificare o documentare tecnicamente il comportamento delle micro-animazioni con `prefers-reduced-motion` attivo.
+- [x] Completare il timer Practice con un passaggio di turno deterministico allo scadere del conto alla rovescia.

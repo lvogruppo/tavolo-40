@@ -51,6 +51,28 @@
   color: #d9d1ba;
 }
 
+.table-felt .turn-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-left: auto;
+  margin-right: 16px;
+  color: #d9d1ba;
+  font-size: 8px;
+  letter-spacing: .14em;
+}
+
+.table-felt .turn-clock b {
+  color: #f4dfad;
+  font-size: 14px;
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-felt .turn-clock-urgent b { color: #f19c83; animation: practiceClockPulse .75s ease-in-out infinite alternate; }
+.table-felt .seat-status { display: block; margin-top: 3px; color: #b6cfc6; font-size: 8px; font-style: normal; letter-spacing: .08em; text-transform: uppercase; }
+.table-felt .seat-active .seat-status { color: #f4dfad; }
+
 .table-felt .seat-south {
   top: 46px;
   bottom: auto;
@@ -126,6 +148,23 @@
 .table-felt .practice-hand { min-height: 101px; }
 .table-felt .practice-hand .game-card { flex-basis: 60px; width: 60px; height: 91px; }
 
+.table-felt.motion-deal .seat { animation: practiceDealIn .52s cubic-bezier(.23, 1, .32, 1) both; }
+.table-felt.motion-deal .seat-south { animation-delay: .08s; }
+.table-felt.motion-deal .seat-east { animation-delay: .16s; }
+.table-felt.motion-deal .seat-west { animation-delay: .24s; }
+.table-felt.motion-deal .seat-north { animation-delay: .32s; }
+.table-felt.motion-draw .deck-card { animation: practiceDeckDraw .48s cubic-bezier(.23, 1, .32, 1); }
+.table-felt.motion-draw .practice-hand { animation: practiceHandReceive .48s cubic-bezier(.23, 1, .32, 1); }
+.table-felt.motion-discard .discard-card { animation: practiceDiscardLand .44s cubic-bezier(.23, 1, .32, 1); }
+.table-felt.motion-bot .seat-active { animation: practiceThinking .65s ease-in-out infinite alternate; }
+
+@keyframes practiceDealIn { from { opacity: 0; transform: translate(-50%, -8px) scale(.96); } to { opacity: 1; } }
+@keyframes practiceDeckDraw { 50% { transform: translateY(-7px) rotate(-2deg) scale(1.04); } }
+@keyframes practiceHandReceive { from { transform: translateY(8px); opacity: .55; } to { transform: translateY(0); opacity: 1; } }
+@keyframes practiceDiscardLand { 45% { transform: translateY(-8px) rotate(2deg) scale(1.05); } }
+@keyframes practiceThinking { from { filter: brightness(1); } to { filter: brightness(1.22); } }
+@keyframes practiceClockPulse { from { opacity: .65; } to { opacity: 1; } }
+
 @media (max-width: 900px) {
   .table-felt .team-melds { width: min(610px, 67vw); }
   .table-felt .table-notice { width: 34vw; }
@@ -141,6 +180,8 @@
 
   .table-felt::after { inset: 8px; border-radius: 12px; }
   .table-felt .table-topline { padding: 12px 16px; font-size: 8px; }
+  .table-felt .turn-clock { margin-right: 8px; gap: 4px; font-size: 6px; }
+  .table-felt .turn-clock b { font-size: 11px; }
   .table-felt .seat-south { top: 34px; }
   .table-felt .seat-west { left: 18px; }
   .table-felt .seat-east { right: 18px; }
@@ -148,6 +189,7 @@
   .table-felt .seat-avatar { width: 26px; height: 26px; font-size: 11px; }
   .table-felt .seat b { font-size: 10px; }
   .table-felt .seat small { font-size: 7px; }
+  .table-felt .seat-status { font-size: 6px; margin-top: 1px; }
 
   .table-felt .team-melds { top: 16%; width: 62%; gap: 9px; transform: translateX(-50%) scale(.92); }
   .table-felt .table-piles { top: 48%; gap: 27px; }
@@ -163,4 +205,13 @@
   .table-felt .hand-toolbar { padding: 0; margin-bottom: 3px; }
   .table-felt .practice-hand { min-height: 70px; }
   .table-felt .practice-hand .game-card { flex-basis: 43px; width: 43px; height: 65px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-felt.motion-deal .seat,
+  .table-felt.motion-draw .deck-card,
+  .table-felt.motion-draw .practice-hand,
+  .table-felt.motion-discard .discard-card,
+  .table-felt.motion-bot .seat-active,
+  .table-felt .turn-clock-urgent b { animation: none; }
 }
