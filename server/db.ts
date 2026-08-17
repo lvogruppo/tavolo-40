@@ -9,6 +9,7 @@ import { canChangeClubRoles, canLeaveClub, canManageClubChallenges, canTransferC
 import { determineWinningTeam } from "../shared/gameResult";
 import { calculateNextPlayerStats } from "../shared/playerStats";
 import { buildGameFinalization } from "../shared/gameFinalization";
+import { buildStartedTableState, canConfigurePrivateTableRules, normalizePrivateTableRules, privateRulesForTableMode, type PrivateTableRules } from "../shared/privateTableRules";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -82,16 +83,18 @@ export async function listLeaderboard(limit: number) {
     .from(playerStats).innerJoin(profiles, eq(playerStats.userId, profiles.userId)).orderBy(desc(playerStats.totalPoints), desc(playerStats.wins)).limit(limit);
 }
 
-export async function createLobbyTable(userId: number, mode: "public_2v2" | "private_2v2") {
+export async function createLobbyTable(userId: number, mode: "public_2v2" | "private_2v2", inputRules?: Partial<PrivateTableRules>) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
   const now = Date.now();
   const overview = await getOrCreatePlayerOverview(userId);
   const id = nanoid(14);
   const invitationToken = mode === "private_2v2" ? nanoid(32) : null;
-  await db.insert(gameTables).values({ id, mode, status: "waiting", phase: "lobby", hostUserId: userId, invitationToken, invitationExpiresAt: invitationToken ? now + 1000 * 60 * 60 * 24 * 7 : null, state: { version: 0, seatsFilled: 1 }, createdAt: now, updatedAt: now });
+  const privateRules = mode === "private_2v2" ? normalizePrivateTableRules(inputRules) : null;
+  const invitationExpiresAt = invitationToken && privateRules ? now + 1000 * 60 * 60 * privateRules.inviteExpiryHours : null;
+  await db.insert(gameTables).values({ id, mode, status: "waiting", phase: "lobby", hostUserId: userId, invitationToken, invitationExpiresAt, state: { version: 0, seatsFilled: 1, ...(privateRules ? { privateRules } : {}) }, createdAt: now, updatedAt: now });
   await db.insert(gameSeats).values({ tableId: id, userId, displayName: overview.profile.nickname, position: "north", team: "a", status: "ready", updatedAt: now });
-  return { id, mode, invitationToken, invitationExpiresAt: invitationToken ? now + 1000 * 60 * 60 * 24 * 7 : null };
+  return { id, mode, invitationToken, invitationExpiresAt, privateRules };
 }
 
 export async function listPublicLobbyTables() {
@@ -107,7 +110,7 @@ export async function getLobbyInvite(token: string) {
   if (!db) return undefined;
   const table = (await db.select().from(gameTables).where(eq(gameTables.invitationToken, token)).limit(1))[0];
   if (!table || table.status !== "waiting" || !table.invitationExpiresAt || table.invitationExpiresAt < Date.now()) return undefined;
-  return { id: table.id, mode: table.mode, expiresAt: table.invitationExpiresAt };
+  return { id: table.id, mode: table.mode, expiresAt: table.invitationExpiresAt, privateRules: privateRulesForTableMode(table.mode, table.state) };
 }
 
 export async function getTableRoom(userId: number, tableId: string) {
@@ -118,7 +121,23 @@ export async function getTableRoom(userId: number, tableId: string) {
   const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, tableId));
   if (!seats.some(seat => seat.userId === userId) && table.hostUserId !== userId) throw new Error("Table seat required");
   const game = (await db.select().from(games).where(eq(games.tableId, tableId)).orderBy(desc(games.startedAt)).limit(1))[0] ?? null;
-  return { table, seats, game };
+  return { table, seats, game, privateRules: privateRulesForTableMode(table.mode, table.state), canManagePrivateRules: canConfigurePrivateTableRules(table, userId) };
+}
+
+export async function updatePrivateTableRules(userId: number, tableId: string, inputRules: PrivateTableRules) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, tableId)).limit(1))[0];
+  if (!table || table.mode !== "private_2v2") throw new Error("Private table not found");
+  if (!canConfigurePrivateTableRules(table, userId)) {
+    if (table.hostUserId !== userId) throw new Error("Only the table host can update private rules");
+    throw new Error("Private rules can only change before the game starts");
+  }
+  const privateRules = normalizePrivateTableRules(inputRules);
+  const now = Date.now();
+  const invitationExpiresAt = table.invitationToken ? now + 1000 * 60 * 60 * privateRules.inviteExpiryHours : table.invitationExpiresAt;
+  await db.update(gameTables).set({ state: { ...(table.state ?? {}), privateRules }, invitationExpiresAt, updatedAt: now }).where(eq(gameTables.id, tableId));
+  return { privateRules, invitationExpiresAt };
 }
 
 export async function finalizeMultiplayerGame(actorUserId: number, input: { tableId: string; teamAScore: number; teamBScore: number }) {
@@ -154,11 +173,12 @@ export async function finalizeMultiplayerGame(actorUserId: number, input: { tabl
   return { gameId: game.id, winningTeam, teamAScore: input.teamAScore, teamBScore: input.teamBScore };
 }
 
-export async function joinLobbyTable(userId: number, tableId: string) {
+export async function joinLobbyTable(userId: number, tableId: string, invitationToken?: string) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
   const table = (await db.select().from(gameTables).where(eq(gameTables.id, tableId)).limit(1))[0];
   if (!table || table.status !== "waiting") throw new Error("This table is no longer available");
+  if (table.mode === "private_2v2" && (table.invitationToken !== invitationToken || !table.invitationExpiresAt || table.invitationExpiresAt < Date.now())) throw new Error("A valid private invitation is required");
   const seated = await db.select().from(gameSeats).where(eq(gameSeats.tableId, tableId));
   if (seated.some(seat => seat.userId === userId)) return { tableId, status: table.status, alreadySeated: true };
   const openPosition = (["north", "east", "south", "west"] as const).find(position => !seated.some(seat => seat.position === position));
@@ -170,8 +190,9 @@ export async function joinLobbyTable(userId: number, tableId: string) {
   const isFull = seated.length + 1 === 4;
   const status = isFull ? "in_progress" : "waiting";
   const gameId = isFull ? nanoid(14) : null;
-  await db.update(gameTables).set({ status, phase: isFull ? "draw" : "lobby", state: { version: 0, seatsFilled: seated.length + 1, mode: "classic_pairs" }, updatedAt: now, startedAt: isFull ? now : null }).where(eq(gameTables.id, tableId));
-  if (gameId) await db.insert(games).values({ id: gameId, tableId, status: "active", startedAt: now, finalState: { mode: "classic_pairs", stateVersion: 0 } });
+  const nextState = buildStartedTableState(table.state, seated.length + 1);
+  await db.update(gameTables).set({ status, phase: isFull ? "draw" : "lobby", state: nextState, updatedAt: now, startedAt: isFull ? now : null }).where(eq(gameTables.id, tableId));
+  if (gameId) await db.insert(games).values({ id: gameId, tableId, status: "active", startedAt: now, finalState: { mode: "classic_pairs", stateVersion: 0, ...(privateRulesForTableMode(table.mode, table.state) ? { privateRules: privateRulesForTableMode(table.mode, table.state) } : {}) } });
   return { tableId, status, gameId, alreadySeated: false };
 }
 
@@ -452,6 +473,10 @@ export async function sendMessage(userId: number, input: { channel: ChatChannel;
   await assertChannelAccess(userId, input.channel, input.channelId);
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
+  if (input.channel === "table") {
+    const table = (await db.select().from(gameTables).where(eq(gameTables.id, input.channelId)).limit(1))[0];
+    if (table?.mode === "private_2v2" && !privateRulesForTableMode(table.mode, table.state)?.chatEnabled) throw new Error("Table chat is disabled by the host");
+  }
   const id = nanoid(14);
   await db.insert(messages).values({ id, channel: input.channel, channelId: input.channelId, authorUserId: userId, body: input.body.trim(), createdAt: Date.now() });
   return { id };

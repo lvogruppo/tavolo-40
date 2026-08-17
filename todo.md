@@ -91,3 +91,10 @@
 - [x] Verificare le opzioni configurabili della durata turno con test, browser, tastiera e movimento ridotto.
 - [x] Verificare con sola tastiera apertura Impostazioni e modifica della durata tramite il selettore nativo.
 - [x] Documentare o testare che pannello Impostazioni e cambio durata rispettino `prefers-reduced-motion`.
+- [x] Aggiungere regole configurabili per tavoli privati, persistite e modificabili esclusivamente dal creatore prima dell’avvio.
+- [x] Mostrare in lobby un riepilogo read-only delle regole effettive dopo la creazione del tavolo privato, oltre ai riepiloghi in invito e sala.
+- [x] Coprire con un test backend diretto la creazione di tavoli privati e pubblici, verificando persistenza delle regole, scadenza invito e assenza di contaminazione.
+- [x] Aggiungere una regressione backend end-to-end create → invite → room con le stesse regole private e controparte pubblica priva di regole.
+- [x] Verificare che un non-host e un tavolo già avviato non possano aggiornare regole private.
+- [x] Correggere il riepilogo localizzato della scadenza invito per distinguere correttamente singolare e plurale.
+- [x] Preservare le regole private nello stato e nel risultato iniziale quando il tavolo passa da attesa a partita 2v2.

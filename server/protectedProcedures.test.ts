@@ -38,6 +38,7 @@ describe("protected procedures", () => {
     await expect(caller.tables.quickMatch()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.tables.leaveQueue()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.tables.finalize({ tableId: "table-12345678", teamAScore: 120, teamBScore: 80 })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.tables.updatePrivateRules({ tableId: "table-12345678", privateRules: { turnDurationSeconds: 60, chatEnabled: true, inviteExpiryHours: 168 } })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.practice.record({ playerScore: 120, opponentScore: 80 })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.chat.send({ channel: "lobby", channelId: "global", body: "Hello table" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
@@ -55,5 +56,10 @@ describe("protected procedures", () => {
   it("rejects an authenticated non-owner from transferring Club ownership", async () => {
     const caller = appRouter.createCaller(createMemberContext());
     await expect(caller.clubs.transferOwnership({ clubId: "club-12345678", newOwnerUserId: 987655 })).rejects.toThrow("Only the Club owner can transfer ownership");
+  });
+
+  it("rejects unsupported private-table rule values at the API boundary", async () => {
+    const caller = appRouter.createCaller(createMemberContext());
+    await expect(caller.tables.updatePrivateRules({ tableId: "table-12345678", privateRules: { turnDurationSeconds: 31 as 30, chatEnabled: true, inviteExpiryHours: 168 } })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });

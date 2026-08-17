@@ -4,6 +4,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { createClub, createClubChallenge, createLobbyTable, createTournament, finalizeMultiplayerGame, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getTableRoom, joinClub, joinLobbyTable, leaveClub, leaveMatchmakingQueue, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
+import { updatePrivateTableRules } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -24,10 +25,11 @@ export const appRouter = router({
   }),
   tables: router({
     listPublic: publicProcedure.query(() => listPublicLobbyTables()),
-    create: protectedProcedure.input(z.object({ mode: z.enum(["public_2v2", "private_2v2"]) })).mutation(({ ctx, input }) => createLobbyTable(ctx.user.id, input.mode)),
+    create: protectedProcedure.input(z.object({ mode: z.enum(["public_2v2", "private_2v2"]), privateRules: z.object({ turnDurationSeconds: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]), chatEnabled: z.boolean(), inviteExpiryHours: z.union([z.literal(1), z.literal(24), z.literal(72), z.literal(168)]) }).optional() })).mutation(({ ctx, input }) => createLobbyTable(ctx.user.id, input.mode, input.privateRules)),
     invite: publicProcedure.input(z.object({ token: z.string().min(12).max(64) })).query(({ input }) => getLobbyInvite(input.token)),
     room: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).query(({ ctx, input }) => getTableRoom(ctx.user.id, input.tableId)),
-    join: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => joinLobbyTable(ctx.user.id, input.tableId)),
+    join: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36), invitationToken: z.string().min(12).max(64).optional() })).mutation(({ ctx, input }) => joinLobbyTable(ctx.user.id, input.tableId, input.invitationToken)),
+    updatePrivateRules: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36), privateRules: z.object({ turnDurationSeconds: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]), chatEnabled: z.boolean(), inviteExpiryHours: z.union([z.literal(1), z.literal(24), z.literal(72), z.literal(168)]) }) })).mutation(({ ctx, input }) => updatePrivateTableRules(ctx.user.id, input.tableId, input.privateRules)),
     quickMatch: protectedProcedure.mutation(({ ctx }) => quickMatch(ctx.user.id)),
     leaveQueue: protectedProcedure.mutation(({ ctx }) => leaveMatchmakingQueue(ctx.user.id)),
     finalize: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36), teamAScore: z.number().int().min(-1000).max(5000), teamBScore: z.number().int().min(-1000).max(5000) })).mutation(({ ctx, input }) => finalizeMultiplayerGame(ctx.user.id, input)),

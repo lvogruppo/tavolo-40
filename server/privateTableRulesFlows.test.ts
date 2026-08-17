@@ -1,0 +1,46 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const fake = vi.hoisted(() => {
+  const selectResults: unknown[][] = [];
+  const limit = vi.fn(async () => selectResults.shift() ?? []);
+  const where = vi.fn(() => ({ limit }));
+  const from = vi.fn(() => ({ where }));
+  const select = vi.fn(() => ({ from }));
+  const updateWhere = vi.fn(async () => undefined);
+  const set = vi.fn(() => ({ where: updateWhere }));
+  const update = vi.fn(() => ({ set }));
+  return { selectResults, limit, where, from, select, updateWhere, set, update, db: { select, update } };
+});
+
+vi.mock("drizzle-orm/mysql2", () => ({ drizzle: vi.fn(() => fake.db) }));
+
+import { updatePrivateTableRules } from "./db";
+
+const rules = { turnDurationSeconds: 90 as const, chatEnabled: false, inviteExpiryHours: 24 as const };
+
+describe("flusso backend delle regole private", () => {
+  beforeEach(() => {
+    process.env.DATABASE_URL = "mysql://test";
+    fake.selectResults.length = 0;
+    vi.clearAllMocks();
+  });
+
+  it("consente al creatore di aggiornare un tavolo privato in attesa", async () => {
+    fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "waiting", hostUserId: 11, invitationToken: "invite-123456789012", invitationExpiresAt: 1, state: { version: 0, seatsFilled: 1 } }]);
+    await expect(updatePrivateTableRules(11, "table-12345678", rules)).resolves.toMatchObject({ privateRules: rules });
+    expect(fake.update).toHaveBeenCalledTimes(1);
+    expect(fake.set).toHaveBeenCalledWith(expect.objectContaining({ state: expect.objectContaining({ privateRules: rules }) }));
+  });
+
+  it("rifiuta l’aggiornamento da parte di un partecipante non creatore", async () => {
+    fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "waiting", hostUserId: 12, invitationToken: null, invitationExpiresAt: null, state: {} }]);
+    await expect(updatePrivateTableRules(11, "table-12345678", rules)).rejects.toThrow("Only the table host");
+    expect(fake.update).not.toHaveBeenCalled();
+  });
+
+  it("blocca le modifiche dopo l’avvio della partita", async () => {
+    fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "in_progress", hostUserId: 11, invitationToken: null, invitationExpiresAt: null, state: {} }]);
+    await expect(updatePrivateTableRules(11, "table-12345678", rules)).rejects.toThrow("before the game starts");
+    expect(fake.update).not.toHaveBeenCalled();
+  });
+});
