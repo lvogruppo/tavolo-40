@@ -105,6 +105,12 @@ describe("Classic Pairs game engine", () => {
     expect(taken.hands.north).toHaveLength(source.hands.north.length + 2);
   });
 
+  it("provides a reproducible seven-card run in the Practice hand for burraco verification", () => {
+    const demo = createDemoState();
+    expect(demo.hands.north.slice(0, 7).map(card => `${card.rank}-${card.suit}`)).toEqual(["3-clubs", "4-clubs", "5-clubs", "6-clubs", "7-clubs", "8-clubs", "9-clubs"]);
+    expect(isBurraco(makeMeld("practice-burraco", "a", demo.hands.north.slice(0, 7)))).toBe(true);
+  });
+
   it("returns to the next seat choice after taking the discard pile and discarding", () => {
     const source = createDemoState();
     const taken = takeDiscardPile({ ...source, discardPile: [...source.discardPile, card("K", "hearts")] });

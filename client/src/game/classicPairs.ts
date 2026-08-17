@@ -201,8 +201,8 @@ export function createDemoState(): ClassicPairsState {
   const state = createClassicPairsState(() => .42);
   const hand = state.hands.north;
   const deck = createDeck();
-  const demoCards = [deck.find(card => card.id === "1-3-clubs")!, deck.find(card => card.id === "1-4-clubs")!, deck.find(card => card.id === "1-5-clubs")!];
-  return { ...state, hands: { ...state.hands, north: [...demoCards, ...hand.filter(card => !demoCards.some(demo => demo.id === card.id)).slice(0, 8)] } };
+  const demoCards = ["3", "4", "5", "6", "7", "8", "9"].map(rank => deck.find(card => card.id === `1-${rank}-clubs`)!);
+  return { ...state, hands: { ...state.hands, north: [...demoCards, ...hand.filter(card => !demoCards.some(demo => demo.id === card.id)).slice(0, 4)] } };
 }
 
 export const cardDisplay = (card: Card) => ({ label: card.rank === "joker" ? "★" : card.rank, suit: card.suit ? ({ clubs: "♣", diamonds: "♦", hearts: "♥", spades: "♠" }[card.suit]) : "", red: card.suit === "diamonds" || card.suit === "hearts" });

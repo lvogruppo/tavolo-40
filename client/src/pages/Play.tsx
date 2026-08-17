@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Bot, ChevronLeft, CircleHelp, Layers3, RotateCcw, SendHorizonal, Settings2, Sparkles } from "lucide-react";
 import type { Card, ClassicPairsState } from "@shared/game/contracts";
-import { attachToMeld, cardDisplay, cardPoints, closeHand, createDemoState, discardCard, drawCard, openMeld, scoreTeam, sortHand, takeDiscardPile, takePozzetto, type HandSortMode } from "@/game/classicPairs";
+import { attachToMeld, canClose, cardDisplay, cardPoints, closeHand, createDemoState, discardCard, drawCard, isBurraco, isWild, openMeld, scoreTeam, sortHand, takeDiscardPile, takePozzetto, validateMeld, type HandSortMode } from "@/game/classicPairs";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -31,18 +31,27 @@ const drawChoiceCopy = {
   pt: { chooseSource: "Escolha o monte ou pegue o poço de descartes para começar.", tallone: "Monte", discardPileTooSmall: "São necessárias pelo menos duas cartas nos descartes para pegar o poço.", choosePhase: "ESCOLHER COMPRA" },
 } as const;
 
-type PracticeMotion = "idle" | "deal" | "draw" | "discard" | "bot";
+const burracoCopy = { it: "Burraco", en: "Burraco", es: "Burraco", pt: "Burraco" } as const;
+const practiceInteractionCopy = {
+  it: { manual: "Manuale", moveLeft: "Sposta a sinistra", moveRight: "Sposta a destra", preview: "Anteprima combinazione", chooseThree: "Seleziona almeno tre carte per verificare la combinazione.", validRun: "Scala valida: puoi aprire il gioco.", validSet: "Tris valido: puoi aprire il gioco.", invalid: "Combinazione non valida: controlla seme, valore e sequenza.", attachValid: "Attacco valido: puoi aggiungere le carte alla scala scelta.", attachInvalid: "Attacco non valido: le carte non estendono la scala scelta.", closeReady: "Chiusura possibile: tutti i requisiti sono soddisfatti.", closeBlocked: "Per chiudere servono pozzetto, Burraco e uno scarto naturale." },
+  en: { manual: "Manual", moveLeft: "Move left", moveRight: "Move right", preview: "Meld preview", chooseThree: "Select at least three cards to validate a meld.", validRun: "Valid run: you can open the meld.", validSet: "Valid set: you can open the meld.", invalid: "Invalid meld: check suit, rank and sequence.", attachValid: "Valid add: you can add these cards to the selected meld.", attachInvalid: "Invalid add: these cards do not extend the selected meld.", closeReady: "You can close: all requirements are met.", closeBlocked: "Closing needs the reserve, a burraco and a natural discard." },
+  es: { manual: "Manual", moveLeft: "Mover a la izquierda", moveRight: "Mover a la derecha", preview: "Vista previa de jugada", chooseThree: "Selecciona al menos tres cartas para validar la jugada.", validRun: "Escalera válida: puedes abrir la jugada.", validSet: "Trío válido: puedes abrir la jugada.", invalid: "Jugada no válida: revisa palo, valor y secuencia.", attachValid: "Ataque válido: puedes añadir las cartas a la jugada elegida.", attachInvalid: "Ataque no válido: las cartas no amplían la jugada elegida.", closeReady: "Puedes cerrar: se cumplen todos los requisitos.", closeBlocked: "Para cerrar necesitas pozo, burraco y descarte natural." },
+  pt: { manual: "Manual", moveLeft: "Mover para a esquerda", moveRight: "Mover para a direita", preview: "Prévia do jogo", chooseThree: "Selecione ao menos três cartas para validar o jogo.", validRun: "Sequência válida: você pode baixar o jogo.", validSet: "Trinca válida: você pode baixar o jogo.", invalid: "Jogo inválido: confira naipe, valor e sequência.", attachValid: "Anexo válido: você pode adicionar as cartas ao jogo escolhido.", attachInvalid: "Anexo inválido: as cartas não ampliam o jogo escolhido.", closeReady: "Você pode fechar: todos os requisitos foram atendidos.", closeBlocked: "Para fechar são necessários poço, burraco e descarte natural." },
+} as const;
 
-function FaceCard({ card, selected, onClick, small = false }: { card: Card; selected?: boolean; onClick?: () => void; small?: boolean }) {
+type PracticeMotion = "idle" | "deal" | "draw" | "discard" | "bot";
+type DisplaySortMode = HandSortMode | "manual";
+
+function FaceCard({ card, selected, onClick, small = false, draggable = false, onDragStart, onDragOver, onDrop }: { card: Card; selected?: boolean; onClick?: () => void; small?: boolean; draggable?: boolean; onDragStart?: () => void; onDragOver?: (event: React.DragEvent<HTMLButtonElement>) => void; onDrop?: () => void }) {
   const shown = cardDisplay(card);
   const className = `game-card ${shown.red ? "game-card-red" : ""} ${selected ? "game-card-selected" : ""} ${small ? "game-card-small" : ""}`;
   const face = <><span className="game-card-index"><b>{shown.label}</b><i>{shown.suit}</i></span><strong aria-hidden="true">{shown.suit}</strong></>;
   if (!onClick) return <span className={className} aria-hidden="true">{face}</span>;
-  return <button type="button" onClick={onClick} className={className} aria-pressed={selected}>{face}</button>;
+  return <button type="button" onClick={onClick} className={className} aria-pressed={selected} draggable={draggable} onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop}>{face}</button>;
 }
 
-function MeldStrip({ melds, title, selectedMeldId, onSelect }: { melds: ClassicPairsState["melds"]["a"]; title: string; selectedMeldId?: string | null; onSelect?: (meldId: string) => void }) {
-  return <div className="meld-strip"><span>{title}</span><div className="meld-groups">{melds.length ? melds.map(meld => <button type="button" key={meld.id} onClick={() => onSelect?.(meld.id)} disabled={!onSelect} aria-pressed={selectedMeldId === meld.id} className={`meld-group ${selectedMeldId === meld.id ? "meld-group-selected" : ""}`}>{meld.cards.map(card => <FaceCard key={card.id} card={card} small />)}</button>) : <em>—</em>}</div></div>;
+function MeldStrip({ melds, title, selectedMeldId, onSelect, burracoLabel }: { melds: ClassicPairsState["melds"]["a"]; title: string; selectedMeldId?: string | null; onSelect?: (meldId: string) => void; burracoLabel: string }) {
+  return <div className="meld-strip"><span>{title}</span><div className="meld-groups">{melds.length ? melds.map(meld => <button type="button" key={meld.id} onClick={() => onSelect?.(meld.id)} disabled={!onSelect} aria-pressed={selectedMeldId === meld.id} className={`meld-group ${selectedMeldId === meld.id ? "meld-group-selected" : ""}`}>{meld.cards.map(card => <FaceCard key={card.id} card={card} small />)}{isBurraco(meld) && <b className="burraco-state">{burracoLabel}</b>}</button>) : <em>—</em>}</div></div>;
 }
 
 function botTurn(state: ClassicPairsState) {
@@ -56,12 +65,16 @@ export default function Play() {
   const pc = practiceCopy[locale];
   const settingsCopy = practiceSettingsCopy[locale];
   const drawChoice = drawChoiceCopy[locale];
+  const burracoLabel = burracoCopy[locale];
+  const interactionCopy = practiceInteractionCopy[locale];
   const { isAuthenticated } = useAuth();
   const recordResult = trpc.practice.record.useMutation();
   const [state, setState] = useState<ClassicPairsState>(() => createDemoState());
   const [selected, setSelected] = useState<string[]>([]);
   const [selectedMeldId, setSelectedMeldId] = useState<string | null>(null);
-  const [sortMode, setSortMode] = useState<HandSortMode>("suit");
+  const [sortMode, setSortMode] = useState<DisplaySortMode>("suit");
+  const [manualOrder, setManualOrder] = useState<string[]>([]);
+  const [draggedCardId, setDraggedCardId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string>(drawChoice.chooseSource);
   const [turnHistory, setTurnHistory] = useState<string[]>([drawChoice.chooseSource]);
   const [turnDuration, setTurnDuration] = useState<TurnDurationSeconds>(TURN_DURATION_SECONDS);
@@ -70,12 +83,25 @@ export default function Play() {
   const [motion, setMotion] = useState<PracticeMotion>("deal");
   const activeIsPlayer = state.activePosition === "north";
   const playerHand = state.hands.north;
-  const sortedPlayerHand = useMemo(() => sortHand(playerHand, sortMode), [playerHand, sortMode]);
+  useEffect(() => {
+    setManualOrder(current => [...current.filter(id => playerHand.some(card => card.id === id)), ...playerHand.filter(card => !current.includes(card.id)).map(card => card.id)]);
+  }, [playerHand]);
+  const sortedPlayerHand = useMemo(() => {
+    if (sortMode !== "manual") return sortHand(playerHand, sortMode);
+    const position = new Map(manualOrder.map((id, index) => [id, index]));
+    return [...playerHand].sort((left, right) => (position.get(left.id) ?? 999) - (position.get(right.id) ?? 999));
+  }, [manualOrder, playerHand, sortMode]);
   const discard = state.discardPile.at(-1);
   const discardView = discard ? cardDisplay(discard) : null;
   const activeSeatName = positionNames[state.activePosition];
   const canChooseSource = activeIsPlayer && state.phase === "choose";
   const canTakeDiscardPile = state.discardPile.length >= 2;
+  const selectedCards = playerHand.filter(card => selected.includes(card.id));
+  const selectedValidation = selectedCards.length >= 3 ? validateMeld(selectedCards) : null;
+  const attachTargetId = selectedMeldId ?? (state.melds.a.length === 1 ? state.melds.a[0].id : null);
+  const attachTarget = attachTargetId ? state.melds.a.find(meld => meld.id === attachTargetId) : null;
+  const attachValidation = attachTarget && selectedCards.length ? validateMeld([...attachTarget.cards, ...selectedCards]) : null;
+  const closeEligible = selectedCards.length === 1 && canClose({ hasPozzetto: state.takenPozzetto.a, melds: state.melds.a, finalDiscard: selectedCards[0] });
   const triggerMotion = (nextMotion: Exclude<PracticeMotion, "idle">) => {
     setMotion(nextMotion);
     window.setTimeout(() => setMotion("idle"), 640);
@@ -128,10 +154,29 @@ export default function Play() {
     if (!activeIsPlayer || state.phase !== "play") return;
     setSelected(current => current.includes(cardId) ? current.filter(id => id !== cardId) : [...current, cardId]);
   };
+  const moveManualCard = (cardId: string, targetId: string) => {
+    setManualOrder(current => {
+      const sourceIndex = current.indexOf(cardId);
+      const targetIndex = current.indexOf(targetId);
+      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return current;
+      const next = [...current];
+      next.splice(sourceIndex, 1);
+      next.splice(targetIndex, 0, cardId);
+      return next;
+    });
+    setSortMode("manual");
+  };
+  const moveSelectedCard = (direction: -1 | 1) => {
+    const cardId = selected[0];
+    if (!cardId) return;
+    const index = manualOrder.indexOf(cardId);
+    const target = manualOrder[index + direction];
+    if (target) moveManualCard(cardId, target);
+  };
   const draw = () => { try { setState(current => drawCard(current)); triggerMotion("draw"); setNotice(pc.drawNotice); setTurnHistory(current => [pc.drawNotice, ...current].slice(0, 5)); } catch { setNotice(pc.unavailable); } };
   const takeDiscard = () => { if (!canTakeDiscardPile) { setNotice(drawChoice.discardPileTooSmall); return; } try { setState(current => takeDiscardPile(current)); triggerMotion("draw"); setNotice(pc.takeNotice); setTurnHistory(current => [pc.takeNotice, ...current].slice(0, 5)); } catch { setNotice(pc.unavailable); } };
   const openSelectedMeld = () => { try { const newMeldId = `m-${state.turnNumber}-${state.melds.a.length + 1}`; setState(current => openMeld(current, selected)); setSelectedMeldId(newMeldId); setTurnHistory(current => [pc.openedNotice, ...current].slice(0, 5)); setSelected([]); setNotice(pc.openedNotice); } catch { setNotice(pc.invalidMeld); } };
-  const attachSelected = () => { const targetId = selectedMeldId ?? (state.melds.a.length === 1 ? state.melds.a[0].id : null); if (!targetId) { setNotice(tableInteractionCopy[locale].chooseMeld); return; } try { setState(current => attachToMeld(current, targetId, selected)); setTurnHistory(current => [pc.attachNotice, ...current].slice(0, 5)); setSelected([]); setNotice(pc.attachNotice); } catch { setNotice(pc.invalidAttach); } };
+  const attachSelected = () => { if (!attachTargetId) { setNotice(tableInteractionCopy[locale].chooseMeld); return; } try { setState(current => attachToMeld(current, attachTargetId, selected)); setTurnHistory(current => [pc.attachNotice, ...current].slice(0, 5)); setSelected([]); setNotice(pc.attachNotice); } catch { setNotice(pc.invalidAttach); } };
   const takeReserve = () => { try { setState(current => takePozzetto(current)); setTurnHistory(current => [pc.reserveNotice, ...current].slice(0, 5)); setNotice(pc.reserveNotice); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidReserve); } };
   const closeSelected = () => { if (selected.length !== 1) { setNotice(pc.closeSelect); return; } try { const playerScore = scoreTeam({ melds: state.melds.a, remainingCards: [], hasTakenPozzetto: state.takenPozzetto.a, closed: true }).total; const opponentScore = scoreTeam({ melds: state.melds.b, remainingCards: [...state.hands.east, ...state.hands.west], hasTakenPozzetto: state.takenPozzetto.b, closed: false }).total; setState(current => closeHand(current, selected[0])); setSelected([]); setTurnHistory(current => [pc.closeNotice, ...current].slice(0, 5)); setNotice(`${pc.closeNotice} · ${playerScore} — ${opponentScore}.`); if (isAuthenticated) recordResult.mutate({ playerScore, opponentScore }); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidClose); } };
   const discardSelected = () => { if (selected.length !== 1) { setNotice(pc.discardSelect); return; } try { setState(current => discardCard(current, selected[0])); triggerMotion("discard"); setTurnHistory(current => [pc.discardNotice, ...current].slice(0, 5)); setSelected([]); setNotice(pc.discardNotice); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidDiscard); } };
@@ -149,14 +194,14 @@ export default function Play() {
           <div className={`seat seat-south ${state.activePosition === "south" ? "seat-active" : ""}`}><span className="seat-avatar gold">R</span><div><b>Rui</b><small>{pc.partner} · {state.hands.south.length} {pc.cards}</small><em className="seat-status">{seatStatus("south")}</em></div></div>
           <div className={`seat seat-east ${state.activePosition === "east" ? "seat-active" : ""}`}><span className="seat-avatar coral">E</span><div><b>Elena</b><small>{state.hands.east.length} {pc.cards}</small><em className="seat-status">{seatStatus("east")}</em></div></div>
           <div className={`seat seat-west ${state.activePosition === "west" ? "seat-active" : ""}`}><span className="seat-avatar">S</span><div><b>Sofia</b><small>{state.hands.west.length} {pc.cards}</small><em className="seat-status">{seatStatus("west")}</em></div></div>
-          <div className="team-melds"><MeldStrip title={pc.teamMelds} melds={state.melds.a} selectedMeldId={selectedMeldId} onSelect={meldId => { setSelectedMeldId(meldId); setNotice(tableInteractionCopy[locale].targetSelected); }} /><MeldStrip title={pc.opponents} melds={state.melds.b} /></div>
+          <div className="team-melds"><MeldStrip title={pc.teamMelds} melds={state.melds.a} selectedMeldId={selectedMeldId} onSelect={meldId => { setSelectedMeldId(meldId); setNotice(tableInteractionCopy[locale].targetSelected); }} burracoLabel={burracoLabel} /><MeldStrip title={pc.opponents} melds={state.melds.b} burracoLabel={burracoLabel} /></div>
           <div className="table-piles"><div className="pile-wrap"><button type="button" className="deck-card" onClick={draw} disabled={!canChooseSource} aria-label={pc.drawCard}><i /><i /><i /></button><span>{drawChoice.tallone} · {state.drawPile.length}</span></div><div className="pile-wrap"><button type="button" className="discard-card" onClick={takeDiscard} disabled={!canChooseSource || !canTakeDiscardPile} aria-label={pc.takeDiscard}>{discardView ? <span className={`game-card ${discardView.red ? "game-card-red" : ""}`}><b>{discardView.label}</b><span>{discardView.suit}</span></span> : <span className="empty-discard" aria-hidden="true">—</span>}</button><span>{pc.discard} · {state.discardPile.length}</span>{canChooseSource && !canTakeDiscardPile && <small>{drawChoice.discardPileTooSmall}</small>}</div><div className="pile-wrap reserve-pile"><div className="deck-card reserve"><i /><i /></div><span>{pc.reserve}</span></div></div>
           <div className="table-notice" role="status"><span>{activeIsPlayer ? pc.yourMove : `${positionNames[state.activePosition].toUpperCase()} ${pc.playing}`}</span><p>{notice}</p></div><div className="turn-history" aria-live="polite"><b>{pc.latest}</b>{turnHistory.slice(0, 3).map((entry, index) => <span key={`${entry}-${index}`}>{entry}</span>)}</div>
           <div className={`seat seat-north ${activeIsPlayer ? "seat-active" : ""}`}><span className="seat-avatar player-avatar">T</span><div><b>{pc.you}</b><small>{playerHand.length} {pc.cards}</small><em className="seat-status">{seatStatus("north")}</em></div></div>
-          <div className="hand-dock"><div className="hand-toolbar"><span>{selected.length ? `${selected.length} ${tableInteractionCopy[locale].selected}` : tableInteractionCopy[locale].handHint}</span><div><button type="button" onClick={() => setSortMode("suit")} className={sortMode === "suit" ? "active" : ""}>{tableInteractionCopy[locale].bySuit}</button><button type="button" onClick={() => setSortMode("rank")} className={sortMode === "rank" ? "active" : ""}>{tableInteractionCopy[locale].byRank}</button></div></div><div className="hand-controls"><button type="button" onClick={openSelectedMeld} disabled={!activeIsPlayer || state.phase !== "play" || selected.length < 3}>{pc.openMeld}</button><button type="button" onClick={attachSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length < 1}>{pc.attach}</button><button type="button" onClick={takeReserve} disabled={!activeIsPlayer || state.phase !== "play" || playerHand.length > 0}>{pc.takeReserve}</button><button type="button" onClick={closeSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length !== 1}>{pc.close}</button><button type="button" onClick={discardSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length !== 1}>{pc.discardAction}</button></div><div className="practice-hand">{sortedPlayerHand.map(card => <FaceCard key={card.id} card={card} selected={selected.includes(card.id)} onClick={() => toggleCard(card.id)} />)}</div></div>
+          <div className="hand-dock"><div className="hand-toolbar"><span>{selected.length ? `${selected.length} ${tableInteractionCopy[locale].selected}` : tableInteractionCopy[locale].handHint}</span><div><button type="button" onClick={() => setSortMode("suit")} className={sortMode === "suit" ? "active" : ""}>{tableInteractionCopy[locale].bySuit}</button><button type="button" onClick={() => setSortMode("rank")} className={sortMode === "rank" ? "active" : ""}>{tableInteractionCopy[locale].byRank}</button><button type="button" onClick={() => setSortMode("manual")} className={sortMode === "manual" ? "active" : ""}>{interactionCopy.manual}</button></div></div><div className="hand-controls"><button type="button" onClick={() => moveSelectedCard(-1)} disabled={!selected.length}>{interactionCopy.moveLeft}</button><button type="button" onClick={() => moveSelectedCard(1)} disabled={!selected.length}>{interactionCopy.moveRight}</button><button type="button" onClick={openSelectedMeld} disabled={!activeIsPlayer || state.phase !== "play" || !selectedValidation?.valid}>{pc.openMeld}</button><button type="button" onClick={attachSelected} disabled={!activeIsPlayer || state.phase !== "play" || !attachValidation?.valid}>{pc.attach}</button><button type="button" onClick={takeReserve} disabled={!activeIsPlayer || state.phase !== "play" || playerHand.length > 0}>{pc.takeReserve}</button><button type="button" onClick={closeSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length !== 1 || !closeEligible}>{pc.close}</button><button type="button" onClick={discardSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length !== 1}>{pc.discardAction}</button></div><div className="meld-preview" role="status"><b>{interactionCopy.preview}</b><span>{attachTarget ? (selectedCards.length ? (attachValidation?.valid ? interactionCopy.attachValid : interactionCopy.attachInvalid) : tableInteractionCopy[locale].targetSelected) : (selected.length < 3 ? interactionCopy.chooseThree : selectedValidation?.valid ? (selectedValidation.kind === "run" ? interactionCopy.validRun : interactionCopy.validSet) : interactionCopy.invalid)}</span>{selected.length === 1 && <small>{closeEligible ? interactionCopy.closeReady : interactionCopy.closeBlocked}</small>}</div><div className="practice-hand">{sortedPlayerHand.map(card => <FaceCard key={card.id} card={card} selected={selected.includes(card.id)} onClick={() => toggleCard(card.id)} draggable onDragStart={() => setDraggedCardId(card.id)} onDragOver={event => event.preventDefault()} onDrop={() => { if (draggedCardId) moveManualCard(draggedCardId, card.id); setDraggedCardId(null); }} />)}</div></div>
         </div></div>
       </div>
     </section>
-    <div className="game-mobile-actions"><button type="button" onClick={draw} disabled={!canChooseSource}>{pc.drawCard}</button><button type="button" onClick={takeDiscard} disabled={!canChooseSource || !canTakeDiscardPile}>{pc.takeDiscard}</button><button type="button" onClick={openSelectedMeld} disabled={!activeIsPlayer || state.phase !== "play" || selected.length < 3}>{pc.openMeld}</button><button type="button" onClick={attachSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length < 1}>{pc.attachCards}</button><button type="button" onClick={takeReserve} disabled={!activeIsPlayer || state.phase !== "play" || playerHand.length > 0}>{pc.takeReserve}</button><button type="button" onClick={closeSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length !== 1}>{pc.closeHand}</button><button type="button" onClick={discardSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length !== 1}>{pc.discardAction} <SendHorizonal size={15} /></button></div>
+    <div className="game-mobile-actions"><button type="button" onClick={() => moveSelectedCard(-1)} disabled={!selected.length}>{interactionCopy.moveLeft}</button><button type="button" onClick={() => moveSelectedCard(1)} disabled={!selected.length}>{interactionCopy.moveRight}</button><button type="button" onClick={draw} disabled={!canChooseSource}>{pc.drawCard}</button><button type="button" onClick={takeDiscard} disabled={!canChooseSource || !canTakeDiscardPile}>{pc.takeDiscard}</button><button type="button" onClick={openSelectedMeld} disabled={!activeIsPlayer || state.phase !== "play" || !selectedValidation?.valid}>{pc.openMeld}</button><button type="button" onClick={attachSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length < 1}>{pc.attachCards}</button><button type="button" onClick={takeReserve} disabled={!activeIsPlayer || state.phase !== "play" || playerHand.length > 0}>{pc.takeReserve}</button><button type="button" onClick={closeSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length !== 1 || !closeEligible}>{pc.closeHand}</button><button type="button" onClick={discardSelected} disabled={!activeIsPlayer || state.phase !== "play" || selected.length !== 1}>{pc.discardAction} <SendHorizonal size={15} /></button></div>
   </main>;
 }

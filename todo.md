@@ -102,6 +102,8 @@
 - [x] Introdurre nella Practice una fase esplicita di scelta tra tallone e raccolta del pozzo degli scarti, con raccolta completa, vincolo sullo scarto unico e transizione guidata al gioco.
 - [x] Aggiungere una regressione di motore e browser per raccolta del pozzo → scarto → turno successivo, inclusa la mano aggiornata e il ritorno a scelta pesca.
 - [x] Correggere il rendering della pila degli scarti vuota dopo la raccolta del pozzo, evitando errori della Practice.
-- [ ] Aggiungere riordino manuale della mano con alternativa accessibile da tastiera, oltre agli ordinamenti automatici esistenti.
-- [ ] Aggiungere anteprima e validazione localizzata per aperture/attacchi di combinazioni, più stato Burraco e requisiti di chiusura.
+- [x] Aggiungere riordino manuale della mano con alternativa accessibile da tastiera, oltre agli ordinamenti automatici esistenti.
+- [x] Aggiungere un’anteprima localizzata dell’attacco a una combinazione bersaglio e una QA del flusso selezione meld → carte → validazione → attacco.
+- [x] Eliminare il markup annidato nelle combinazioni e verificare nuovamente l’attacco al meld bersaglio.
+- [x] Rendere riproducibile nella Practice una scala di sette carte per verificare visivamente stato Burraco e requisiti di chiusura.
 - [x] Correggere la selezione delle carte nella mano estesa dopo la raccolta del pozzo e verificare lo scarto conclusivo.
