@@ -87,3 +87,7 @@
 - [x] Verificare pescata e selezione carta nel browser e coprire con test la chiusura automatica del turno dopo le nuove dinamiche.
 - [x] Verificare o documentare tecnicamente il comportamento delle micro-animazioni con `prefers-reduced-motion` attivo.
 - [x] Completare il timer Practice con un passaggio di turno deterministico allo scadere del conto alla rovescia.
+- [x] Aggiungere nelle impostazioni Practice una scelta accessibile della durata turno e applicarla a timer e scadenza automatica.
+- [x] Verificare le opzioni configurabili della durata turno con test, browser, tastiera e movimento ridotto.
+- [x] Verificare con sola tastiera apertura Impostazioni e modifica della durata tramite il selettore nativo.
+- [x] Documentare o testare che pannello Impostazioni e cambio durata rispettino `prefers-reduced-motion`.

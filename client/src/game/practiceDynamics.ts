@@ -2,9 +2,11 @@ import type { ClassicPairsState } from "@shared/game/contracts";
 import { cardPoints, discardCard, drawCard } from "./classicPairs";
 
 export const TURN_DURATION_SECONDS = 60;
+export const TURN_DURATION_OPTIONS = [30, 45, 60, 90] as const;
+export type TurnDurationSeconds = typeof TURN_DURATION_OPTIONS[number];
 
-export function formatTurnSeconds(seconds: number) {
-  const safeSeconds = Math.max(0, Math.min(TURN_DURATION_SECONDS, Math.floor(seconds)));
+export function formatTurnSeconds(seconds: number, maximumSeconds = TURN_DURATION_SECONDS) {
+  const safeSeconds = Math.max(0, Math.min(maximumSeconds, Math.floor(seconds)));
   const minutes = Math.floor(safeSeconds / 60);
   const remainingSeconds = safeSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;

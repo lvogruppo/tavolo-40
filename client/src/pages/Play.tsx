@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Bot, ChevronLeft, CircleHelp, Layers3, RotateCcw, SendHorizonal, Sparkles } from "lucide-react";
+import { Bot, ChevronLeft, CircleHelp, Layers3, RotateCcw, SendHorizonal, Settings2, Sparkles } from "lucide-react";
 import type { Card, ClassicPairsState } from "@shared/game/contracts";
 import { attachToMeld, cardDisplay, cardPoints, closeHand, createDemoState, discardCard, drawCard, openMeld, scoreTeam, sortHand, takeDiscardPile, takePozzetto, type HandSortMode } from "@/game/classicPairs";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { practiceCopy } from "@/lib/practiceLocale";
-import { expirePracticeTurn, formatTurnSeconds, isUrgentTurn, TURN_DURATION_SECONDS } from "@/game/practiceDynamics";
+import { expirePracticeTurn, formatTurnSeconds, isUrgentTurn, TURN_DURATION_OPTIONS, TURN_DURATION_SECONDS, type TurnDurationSeconds } from "@/game/practiceDynamics";
 
 const positionNames = { north: "You", east: "Elena", south: "Rui", west: "Sofia" } as const;
 const tableInteractionCopy = {
@@ -15,6 +15,13 @@ const tableInteractionCopy = {
   en: { bySuit: "By suit", byRank: "By rank", chooseMeld: "First select your partnership’s meld, then add cards to it.", targetSelected: "Meld selected: now choose cards to add.", selected: "selected", handHint: "Select cards, then choose an action." },
   es: { bySuit: "Por palo", byRank: "Por valor", chooseMeld: "Primero selecciona la jugada de tu pareja a la que quieres añadir cartas.", targetSelected: "Jugada seleccionada: ahora elige las cartas que añadir.", selected: "seleccionadas", handHint: "Selecciona cartas y luego elige una acción." },
   pt: { bySuit: "Por naipe", byRank: "Por valor", chooseMeld: "Primeiro selecione o jogo da sua dupla para adicionar cartas.", targetSelected: "Jogo selecionado: agora escolha as cartas para baixar.", selected: "selecionadas", handHint: "Selecione as cartas e depois escolha uma ação." },
+} as const;
+
+const practiceSettingsCopy = {
+  it: { settings: "Impostazioni", turnDuration: "Durata del turno", durationHint: "La modifica riparte dal tempo scelto per il turno in corso.", seconds: "secondi" },
+  en: { settings: "Settings", turnDuration: "Turn duration", durationHint: "Changing this resets the current turn timer.", seconds: "seconds" },
+  es: { settings: "Ajustes", turnDuration: "Duración del turno", durationHint: "El cambio reinicia el tiempo del turno actual.", seconds: "segundos" },
+  pt: { settings: "Configurações", turnDuration: "Duração do turno", durationHint: "A alteração reinicia o tempo do turno atual.", seconds: "segundos" },
 } as const;
 
 type PracticeMotion = "idle" | "deal" | "draw" | "discard" | "bot";
@@ -40,6 +47,7 @@ function botTurn(state: ClassicPairsState) {
 export default function Play() {
   const { copy, locale } = useLocale();
   const pc = practiceCopy[locale];
+  const settingsCopy = practiceSettingsCopy[locale];
   const { isAuthenticated } = useAuth();
   const recordResult = trpc.practice.record.useMutation();
   const [state, setState] = useState<ClassicPairsState>(() => createDemoState());
@@ -48,7 +56,9 @@ export default function Play() {
   const [sortMode, setSortMode] = useState<HandSortMode>("suit");
   const [notice, setNotice] = useState(pc.welcome);
   const [turnHistory, setTurnHistory] = useState<string[]>([pc.welcome]);
+  const [turnDuration, setTurnDuration] = useState<TurnDurationSeconds>(TURN_DURATION_SECONDS);
   const [turnSeconds, setTurnSeconds] = useState(TURN_DURATION_SECONDS);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [motion, setMotion] = useState<PracticeMotion>("deal");
   const activeIsPlayer = state.activePosition === "north";
   const playerHand = state.hands.north;
@@ -66,8 +76,8 @@ export default function Play() {
   };
 
   useEffect(() => {
-    setTurnSeconds(TURN_DURATION_SECONDS);
-  }, [state.activePosition, state.turnNumber]);
+    setTurnSeconds(turnDuration);
+  }, [state.activePosition, state.turnNumber, turnDuration]);
 
   useEffect(() => {
     if (!activeIsPlayer || state.phase === "complete") return;
@@ -115,15 +125,17 @@ export default function Play() {
   const takeReserve = () => { try { setState(current => takePozzetto(current)); setTurnHistory(current => [pc.reserveNotice, ...current].slice(0, 5)); setNotice(pc.reserveNotice); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidReserve); } };
   const closeSelected = () => { if (selected.length !== 1) { setNotice(pc.closeSelect); return; } try { const playerScore = scoreTeam({ melds: state.melds.a, remainingCards: [], hasTakenPozzetto: state.takenPozzetto.a, closed: true }).total; const opponentScore = scoreTeam({ melds: state.melds.b, remainingCards: [...state.hands.east, ...state.hands.west], hasTakenPozzetto: state.takenPozzetto.b, closed: false }).total; setState(current => closeHand(current, selected[0])); setSelected([]); setTurnHistory(current => [pc.closeNotice, ...current].slice(0, 5)); setNotice(`${pc.closeNotice} · ${playerScore} — ${opponentScore}.`); if (isAuthenticated) recordResult.mutate({ playerScore, opponentScore }); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidClose); } };
   const discardSelected = () => { if (selected.length !== 1) { setNotice(pc.discardSelect); return; } try { setState(current => discardCard(current, selected[0])); triggerMotion("discard"); setTurnHistory(current => [pc.discardNotice, ...current].slice(0, 5)); setSelected([]); setNotice(pc.discardNotice); } catch (error) { setNotice(error instanceof Error ? error.message : pc.invalidDiscard); } };
+  const updateTurnDuration = (nextDuration: TurnDurationSeconds) => { setTurnDuration(nextDuration); setTurnSeconds(nextDuration); };
   const reset = () => { setState(createDemoState()); setSelected([]); setSelectedMeldId(null); setTurnHistory([pc.resetNotice]); setNotice(pc.resetNotice); triggerMotion("deal"); };
 
   return <main className="game-shell">
-    <header className="game-header"><Link href="/" className="game-back"><ChevronLeft size={17} />Tavolo 40</Link><div className="game-mode"><Sparkles size={15} />Classic Pairs · {pc.practiceWithAi}</div><div className="game-actions"><Link href="/rules"><CircleHelp size={17} /> {copy.nav.rules}</Link><button type="button" onClick={reset}><RotateCcw size={17} /> {pc.reset}</button></div></header>
+    <header className="game-header"><Link href="/" className="game-back"><ChevronLeft size={17} />Tavolo 40</Link><div className="game-mode"><Sparkles size={15} />Classic Pairs · {pc.practiceWithAi}</div><div className="game-actions"><Link href="/rules"><CircleHelp size={17} /> {copy.nav.rules}</Link><button type="button" onClick={() => setSettingsOpen(current => !current)} aria-expanded={settingsOpen} aria-controls="practice-settings"><Settings2 size={17} /> {settingsCopy.settings}</button><button type="button" onClick={reset}><RotateCcw size={17} /> {pc.reset}</button></div></header>
+    {settingsOpen && <section id="practice-settings" className="practice-settings" aria-label={settingsCopy.settings}><label htmlFor="turn-duration"><span>{settingsCopy.turnDuration}</span><select id="turn-duration" value={turnDuration} onChange={event => updateTurnDuration(Number(event.target.value) as TurnDurationSeconds)}>{TURN_DURATION_OPTIONS.map(seconds => <option key={seconds} value={seconds}>{seconds} {settingsCopy.seconds}</option>)}</select></label><p>{settingsCopy.durationHint}</p></section>}
     <section className="game-layout">
       <aside className="game-side-panel"><div className="practice-label"><Bot size={18} />{pc.label}</div><h1>{pc.titleA}<br /><em>{pc.titleB}</em></h1><p>{pc.intro}</p><div className="game-info-card"><span>{pc.variant}</span><b>Classic Pairs</b><span>{pc.round}</span><b>{pc.freePractice}</b><span>{pc.turn}</span><b>{state.turnNumber} · {positionNames[state.activePosition]}</b></div><div className="rule-tip"><Layers3 size={17} /><p><b>{pc.tip}</b><br />{pc.tipCopy}</p></div></aside>
       <div className="table-stage">
         <div className="table-rim"><div className={`table-felt motion-${motion}`} aria-label="Classic Pairs table">
-          <div className="table-topline"><span>{pc.yourTeam}</span><div className={`turn-clock ${isUrgentTurn(turnSeconds) ? "turn-clock-urgent" : ""}`} role="timer" aria-label={`${pc.turnClock}: ${formatTurnSeconds(turnSeconds)}`}><span>{pc.turnClock}</span><b>{formatTurnSeconds(turnSeconds)}</b></div><span className="state-badge"><i />{state.phase.toUpperCase()}</span></div>
+          <div className="table-topline"><span>{pc.yourTeam}</span><div className={`turn-clock ${isUrgentTurn(turnSeconds) ? "turn-clock-urgent" : ""}`} role="timer" aria-label={`${pc.turnClock}: ${formatTurnSeconds(turnSeconds, turnDuration)}`}><span>{pc.turnClock}</span><b>{formatTurnSeconds(turnSeconds, turnDuration)}</b></div><span className="state-badge"><i />{state.phase.toUpperCase()}</span></div>
           <div className={`seat seat-south ${state.activePosition === "south" ? "seat-active" : ""}`}><span className="seat-avatar gold">R</span><div><b>Rui</b><small>{pc.partner} · {state.hands.south.length} {pc.cards}</small><em className="seat-status">{seatStatus("south")}</em></div></div>
           <div className={`seat seat-east ${state.activePosition === "east" ? "seat-active" : ""}`}><span className="seat-avatar coral">E</span><div><b>Elena</b><small>{state.hands.east.length} {pc.cards}</small><em className="seat-status">{seatStatus("east")}</em></div></div>
           <div className={`seat seat-west ${state.activePosition === "west" ? "seat-active" : ""}`}><span className="seat-avatar">S</span><div><b>Sofia</b><small>{state.hands.west.length} {pc.cards}</small><em className="seat-status">{seatStatus("west")}</em></div></div>

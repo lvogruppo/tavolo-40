@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDemoState, drawCard } from "./classicPairs";
-import { TURN_DURATION_SECONDS, expirePracticeTurn, formatTurnSeconds, isUrgentTurn } from "./practiceDynamics";
+import { TURN_DURATION_OPTIONS, TURN_DURATION_SECONDS, expirePracticeTurn, formatTurnSeconds, isUrgentTurn } from "./practiceDynamics";
 
 describe("practice dynamics", () => {
   it("formats a bounded turn countdown", () => {
@@ -8,6 +8,8 @@ describe("practice dynamics", () => {
     expect(formatTurnSeconds(7)).toBe("00:07");
     expect(formatTurnSeconds(-2)).toBe("00:00");
     expect(formatTurnSeconds(99)).toBe("01:00");
+    expect(formatTurnSeconds(90, 90)).toBe("01:30");
+    expect(TURN_DURATION_OPTIONS).toEqual([30, 45, 60, 90]);
   });
 
   it("flags only the final ten seconds as urgent", () => {
