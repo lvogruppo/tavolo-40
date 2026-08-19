@@ -137,5 +137,5 @@
 - [x] Completare nella sala multiplayer le azioni fondamentali: pesca tallone/pozzo, apertura, attacco ai meld, scarto e rotazione del turno, tutte validate lato server.
 - [x] Rendere il timer del turno autorevole lato server in modo compatibile con Autoscale, impedendo mosse tardive e riallineando i client.
 - [x] Aggiungere test e QA per sequenza azioni, errori di turno/versione, timeout e ripresa dopo refresh nell’incremento B.
-- [ ] Collegare automaticamente l’avanzamento del bracket di un torneo a una partita multiplayer conclusa e validata dal motore.
+- [x] Collegare automaticamente l’avanzamento del bracket di un torneo a una partita multiplayer conclusa e validata dal motore.
 - [x] Progettare e implementare l’accesso spettatori con snapshot esclusivamente pubblico, senza esporre mani, pozzetti o altre informazioni riservate.

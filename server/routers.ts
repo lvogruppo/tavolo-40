@@ -3,7 +3,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { createClub, createClubChallenge, createLobbyTable, createTournament, executeMultiplayerAction, finalizeMultiplayerGame, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getPublicTableSpectator, getTableRoom, joinClub, joinLobbyTable, leaveClub, leaveMatchmakingQueue, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listMyPrivateLobbyTables, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
+import { createClub, createClubChallenge, createLobbyTable, createTournament, executeMultiplayerAction, finalizeMultiplayerGame, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getPublicTableSpectator, getTableRoom, joinClub, joinLobbyTable, leaveClub, leaveMatchmakingQueue, linkTournamentMatchToTable, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listMyPrivateLobbyTables, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
 import { archivePrivateTable, regeneratePrivateInvitation, restoreArchivedPrivateTable, updatePrivateTableRules } from "./db";
 
 const privateRulesInput = z.object({
@@ -79,6 +79,7 @@ export const appRouter = router({
     register: protectedProcedure.input(z.object({ tournamentId: z.string().min(8).max(36), teamName: z.string().trim().min(3).max(64) })).mutation(({ ctx, input }) => registerTournamentTeam(ctx.user.id, input.tournamentId, input.teamName)),
     generateBracket: protectedProcedure.input(z.object({ tournamentId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => generateTournamentBracket(ctx.user.id, input.tournamentId)),
     bracket: publicProcedure.input(z.object({ tournamentId: z.string().min(8).max(36) })).query(({ input }) => listTournamentBracket(input.tournamentId)),
+    linkTable: protectedProcedure.input(z.object({ matchId: z.string().min(8).max(36), tableId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => linkTournamentMatchToTable(ctx.user.id, input)),
     reportMatch: protectedProcedure.input(z.object({ matchId: z.string().min(8).max(36), winnerParticipantId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => reportTournamentMatchResult(ctx.user.id, input)),
   }),
   chat: router({

@@ -19,7 +19,7 @@ const fake = vi.hoisted(() => {
 
 vi.mock("drizzle-orm/mysql2", () => ({ drizzle: vi.fn(() => fake.db) }));
 
-import { executeMultiplayerAction } from "./db";
+import { advanceTournamentFromValidatedGame, executeMultiplayerAction, linkTournamentMatchToTable } from "./db";
 import { createPersistedClassicPairsState } from "../shared/game/multiplayerContracts";
 
 const table = { id: "table-12345678", status: "in_progress" as const };
@@ -61,5 +61,31 @@ describe("azioni multiplayer autorevoli", () => {
     fake.results.push([table], [game], seats, [{ gameId: game.id, tableId: table.id, stateVersion: 0, state }], []);
     await expect(executeMultiplayerAction(12, table.id, { type: "draw_deck", actionId: "action-98765432", expectedStateVersion: 0 })).rejects.toThrow("It is not your turn");
     expect(fake.update).not.toHaveBeenCalled();
+  });
+
+  it("propaga automaticamente il vincitore del tavolo collegato al round torneo successivo", async () => {
+    fake.results.push(
+      [{ id: table.id, state: { tournamentBinding: { tournamentMatchId: "match-12345678", teamAParticipantId: "team-a-123", teamBParticipantId: "team-b-123" } } }],
+      [{ id: "match-12345678", tableId: table.id, tournamentId: "tournament-123", status: "in_progress", participantAId: "team-a-123", participantBId: "team-b-123", roundNumber: 1, slotNumber: 1 }],
+      [{ id: "next-match-123", tournamentId: "tournament-123", roundNumber: 2, slotNumber: 1, participantAId: null, participantBId: "team-c-123" }],
+    );
+    const result = await advanceTournamentFromValidatedGame(table.id, "a");
+    expect(result).toEqual({ advanced: true, championParticipantId: null });
+    expect(fake.set).toHaveBeenCalledWith(expect.objectContaining({ winnerParticipantId: "team-a-123", status: "completed" }));
+    expect(fake.set).toHaveBeenCalledWith(expect.objectContaining({ participantAId: "team-a-123", participantBId: "team-c-123", status: "ready" }));
+  });
+
+  it("collega un match pronto solo quando i capitani sono presenti nelle rispettive squadre", async () => {
+    fake.results.push(
+      [{ id: "match-12345678", status: "ready", tournamentId: "tournament-123", participantAId: "team-a-123", participantBId: "team-b-123", tableId: null }],
+      [{ id: "tournament-123", organizerUserId: 11 }],
+      [{ id: table.id, status: "in_progress", state: {} }],
+      [{ id: "team-a-123", captainUserId: 11 }],
+      [{ id: "team-b-123", captainUserId: 12 }],
+      [{ tableId: table.id, userId: 11, team: "a" }, { tableId: table.id, userId: 12, team: "b" }],
+    );
+    await expect(linkTournamentMatchToTable(11, { matchId: "match-12345678", tableId: table.id })).resolves.toEqual({ matchId: "match-12345678", tableId: table.id });
+    expect(fake.set).toHaveBeenCalledWith(expect.objectContaining({ tableId: table.id, status: "in_progress" }));
+    expect(fake.set).toHaveBeenCalledWith(expect.objectContaining({ state: expect.objectContaining({ tournamentBinding: expect.any(Object) }) }));
   });
 });

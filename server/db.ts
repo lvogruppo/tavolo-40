@@ -11,7 +11,7 @@ import { calculateNextPlayerStats } from "../shared/playerStats";
 import { buildGameFinalization } from "../shared/gameFinalization";
 import { buildStartedTableState, canArchivePrivateTable, canConfigurePrivateTableRules, canRestorePrivateTable, normalizePrivateTableRules, privateRulesForTableMode, type PrivateTableRules } from "../shared/privateTableRules";
 import { applyClassicPairsMultiplayerAction, createPersistedClassicPairsState, createPrivateClassicPairsSnapshot, createPublicClassicPairsSnapshot, expireClassicPairsMultiplayerTurn, type MultiplayerActionInput, type PersistedClassicPairsState } from "../shared/game/multiplayerContracts";
-import { teamForSeat } from "../shared/game/classicPairsEngine";
+import { scoreTeam, teamForSeat } from "../shared/game/classicPairsEngine";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -225,7 +225,66 @@ export async function executeMultiplayerAction(actorUserId: number, tableId: str
   await db.update(gameStates).set({ state: nextState, stateVersion: nextStateVersion, updatedAt: now }).where(and(eq(gameStates.gameId, game.id), eq(gameStates.stateVersion, stateRow.stateVersion)));
   await db.insert(gameMoves).values({ id: nanoid(14), gameId: game.id, tableId, actorUserId, actionId: input.actionId, turnNumber: state.turnNumber, moveType: moveTypeForAction[input.type], payload: input, stateVersion: nextStateVersion, createdAt: now });
   await db.update(gameTables).set({ state: tableTurnState(table.state, nextState), stateVersion: nextStateVersion, phase: nextState.phase === "choose" ? "draw" : nextState.phase === "complete" ? "scoring" : "play", currentPlayerUserId: nextState.phase === "complete" ? null : seats.find(candidate => candidate.position === nextState.activePosition)?.userId ?? null, turnNumber: nextState.turnNumber, updatedAt: now }).where(eq(gameTables.id, tableId));
+  if (nextState.phase === "complete" && table.hostUserId) {
+    const teamAScore = scoreTeam({ melds: nextState.melds.a, remainingCards: [...nextState.hands.north, ...nextState.hands.south], hasTakenPozzetto: nextState.takenPozzetto.a, closed: teamForSeat[nextState.activePosition] === "a" }).total;
+    const teamBScore = scoreTeam({ melds: nextState.melds.b, remainingCards: [...nextState.hands.east, ...nextState.hands.west], hasTakenPozzetto: nextState.takenPozzetto.b, closed: teamForSeat[nextState.activePosition] === "b" }).total;
+    const finalization = await finalizeMultiplayerGame(table.hostUserId, { tableId, teamAScore, teamBScore });
+    await advanceTournamentFromValidatedGame(tableId, finalization.winningTeam);
+  }
   return { idempotent: false, receipt: { actionId: input.actionId, resultingStateVersion: nextStateVersion }, snapshot: createPrivateClassicPairsSnapshot(nextState, nextStateVersion, seat.position) };
+}
+
+type TournamentTableBinding = { tournamentMatchId: string; teamAParticipantId: string; teamBParticipantId: string };
+
+function tournamentBinding(value: Record<string, unknown> | null | undefined): TournamentTableBinding | null {
+  const raw = value?.tournamentBinding;
+  if (!raw || typeof raw !== "object") return null;
+  const binding = raw as Partial<TournamentTableBinding>;
+  return typeof binding.tournamentMatchId === "string" && typeof binding.teamAParticipantId === "string" && typeof binding.teamBParticipantId === "string" ? binding as TournamentTableBinding : null;
+}
+
+export async function linkTournamentMatchToTable(organizerUserId: number, input: { matchId: string; tableId: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const match = (await db.select().from(tournamentMatches).where(eq(tournamentMatches.id, input.matchId)).limit(1))[0];
+  if (!match || match.status !== "ready" || !match.participantAId || !match.participantBId) throw new Error("Tournament match is not ready for a table");
+  const tournament = (await db.select().from(tournaments).where(eq(tournaments.id, match.tournamentId)).limit(1))[0];
+  if (!tournament || tournament.organizerUserId !== organizerUserId) throw new Error("Only the tournament organizer can link a table");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, input.tableId)).limit(1))[0];
+  if (!table || table.status !== "in_progress") throw new Error("An active 2v2 table is required");
+  if (match.tableId) throw new Error("Tournament match already has a table");
+  const participantA = (await db.select().from(tournamentParticipants).where(eq(tournamentParticipants.id, match.participantAId)).limit(1))[0];
+  const participantB = (await db.select().from(tournamentParticipants).where(eq(tournamentParticipants.id, match.participantBId)).limit(1))[0];
+  const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, table.id));
+  if (!participantA || !participantB || !seats.some(seat => seat.team === "a" && seat.userId === participantA.captainUserId) || !seats.some(seat => seat.team === "b" && seat.userId === participantB.captainUserId)) throw new Error("Tournament captains must occupy their assigned teams at the table");
+  const binding: TournamentTableBinding = { tournamentMatchId: match.id, teamAParticipantId: match.participantAId, teamBParticipantId: match.participantBId };
+  const now = Date.now();
+  await db.update(tournamentMatches).set({ tableId: table.id, status: "in_progress" }).where(eq(tournamentMatches.id, match.id));
+  await db.update(gameTables).set({ state: { ...(table.state ?? {}), tournamentBinding: binding }, updatedAt: now }).where(eq(gameTables.id, table.id));
+  return { matchId: match.id, tableId: table.id };
+}
+
+export async function advanceTournamentFromValidatedGame(tableId: string, winningTeam: "a" | "b" | null) {
+  if (!winningTeam) return { advanced: false, reason: "draw" as const };
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, tableId)).limit(1))[0];
+  const binding = table ? tournamentBinding(table.state) : null;
+  if (!table || !binding) return { advanced: false, reason: "unlinked" as const };
+  const match = (await db.select().from(tournamentMatches).where(eq(tournamentMatches.id, binding.tournamentMatchId)).limit(1))[0];
+  if (!match || match.tableId !== tableId || match.status !== "in_progress") return { advanced: false, reason: "unavailable" as const };
+  const winnerParticipantId = winningTeam === "a" ? binding.teamAParticipantId : binding.teamBParticipantId;
+  if (winnerParticipantId !== match.participantAId && winnerParticipantId !== match.participantBId) throw new Error("Tournament binding does not match the bracket");
+  const now = Date.now();
+  await db.update(tournamentMatches).set({ winnerParticipantId, status: "completed", completedAt: now }).where(eq(tournamentMatches.id, match.id));
+  const nextRound = match.roundNumber + 1;
+  const nextSlot = Math.ceil(match.slotNumber / 2);
+  const next = (await db.select().from(tournamentMatches).where(and(eq(tournamentMatches.tournamentId, match.tournamentId), eq(tournamentMatches.roundNumber, nextRound), eq(tournamentMatches.slotNumber, nextSlot))).limit(1))[0];
+  if (!next) { await db.update(tournaments).set({ status: "completed", updatedAt: now }).where(eq(tournaments.id, match.tournamentId)); return { advanced: true, championParticipantId: winnerParticipantId }; }
+  const participantAId = match.slotNumber % 2 === 1 ? winnerParticipantId : next.participantAId;
+  const participantBId = match.slotNumber % 2 === 1 ? next.participantBId : winnerParticipantId;
+  await db.update(tournamentMatches).set({ participantAId, participantBId, status: participantAId && participantBId ? "ready" : "pending" }).where(eq(tournamentMatches.id, next.id));
+  return { advanced: true, championParticipantId: null };
 }
 
 export async function updatePrivateTableRules(userId: number, tableId: string, inputRules: PrivateTableRules) {
