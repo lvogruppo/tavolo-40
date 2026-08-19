@@ -107,3 +107,12 @@
 - [x] Eliminare il markup annidato nelle combinazioni e verificare nuovamente l’attacco al meld bersaglio.
 - [x] Rendere riproducibile nella Practice una scala di sette carte per verificare visivamente stato Burraco e requisiti di chiusura.
 - [x] Correggere la selezione delle carte nella mano estesa dopo la raccolta del pozzo e verificare lo scarto conclusivo.
+- [x] Applicare la durata turno privata allo stato autorevole e al countdown della sala multiplayer 2v2.
+- [x] Consentire al creatore di definire e modificare nome e descrizione del tavolo privato prima dell’avvio, con riepilogo per invitati.
+- [x] Aggiungere rigenerazione host-only del token invito, invalidando il link precedente e aggiornando lobby, invito e sala.
+- [x] Documentare il limite della verifica visuale del countdown multiplayer con sessione singola, mantenendo copertura testata dello stato autorevole.
+- [x] Aggiornare la lobby per mostrare e copiare il link rigenerato del tavolo privato esistente tramite un accesso host-only coerente.
+- [x] Verificare nel browser che la rigenerazione aggiorni il link in sala e lobby e renda inservibile il token precedente.
+- [x] Migliorare l’impaginazione dei tavoli privati esistenti nella lobby, mantenendo leggibili nome, descrizione e azione copia su desktop e mobile.
+- [x] Rendere esplicitamente responsive la lista host-only dei tavoli privati su mobile, con URL troncato e azioni non sovrapposte.
+- [x] Aggiungere una QA browser mobile applicativa della lista host-only, con risposte tRPC simulate, verificando URL troncato e assenza di sovrapposizioni tra azioni.

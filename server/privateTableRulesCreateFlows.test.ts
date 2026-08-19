@@ -38,9 +38,9 @@ describe("creazione backend dei tavoli con regole private", () => {
   it("persiste le regole e calcola la scadenza per un tavolo privato", async () => {
     queueNewOverview();
     const before = Date.now();
-    const result = await createLobbyTable(11, "private_2v2", { turnDurationSeconds: 45, chatEnabled: false, inviteExpiryHours: 24 });
+    const result = await createLobbyTable(11, "private_2v2", { turnDurationSeconds: 45, chatEnabled: false, inviteExpiryHours: 24, tableName: "Serata di prova", tableDescription: "Tavolo riservato" });
     const tableInsert = fake.values.mock.calls.map(([value]) => value).find(value => value?.mode === "private_2v2");
-    expect(result.privateRules).toEqual({ turnDurationSeconds: 45, chatEnabled: false, inviteExpiryHours: 24 });
+    expect(result.privateRules).toEqual({ turnDurationSeconds: 45, chatEnabled: false, inviteExpiryHours: 24, tableName: "Serata di prova", tableDescription: "Tavolo riservato" });
     expect(result.invitationToken).toHaveLength(32);
     expect(result.invitationExpiresAt).toBeGreaterThanOrEqual(before + 86_400_000);
     expect(tableInsert).toMatchObject({ mode: "private_2v2", invitationToken: expect.any(String), state: { privateRules: result.privateRules } });
@@ -57,7 +57,7 @@ describe("creazione backend dei tavoli con regole private", () => {
 
   it("keeps the same private rules through create, invite and room", async () => {
     queueNewOverview();
-    const selectedRules = { turnDurationSeconds: 45 as const, chatEnabled: false, inviteExpiryHours: 72 as const };
+    const selectedRules = { turnDurationSeconds: 45 as const, chatEnabled: false, inviteExpiryHours: 72 as const, tableName: "Tavolo squadre", tableDescription: "Accesso invitati" };
     const created = await createLobbyTable(11, "private_2v2", selectedRules);
     const table = fake.values.mock.calls.map(([value]) => value).find(value => value?.id === created.id);
     fake.selectResults.push([table]);

@@ -105,6 +105,18 @@ export async function listPublicLobbyTables() {
   return Promise.all(tables.filter(table => table.mode === "public_2v2").map(async table => ({ ...table, seatCount: (await db.select({ position: gameSeats.position }).from(gameSeats).where(eq(gameSeats.tableId, table.id))).length })));
 }
 
+export async function listMyPrivateLobbyTables(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const tables = await db.select().from(gameTables).where(and(eq(gameTables.hostUserId, userId), eq(gameTables.mode, "private_2v2"), eq(gameTables.status, "waiting"))).orderBy(desc(gameTables.updatedAt)).limit(12);
+  return tables.filter(table => table.mode === "private_2v2" && table.hostUserId === userId).map(table => ({
+    id: table.id,
+    invitationToken: table.invitationToken,
+    invitationExpiresAt: table.invitationExpiresAt,
+    privateRules: privateRulesForTableMode(table.mode, table.state),
+  }));
+}
+
 export async function getLobbyInvite(token: string) {
   const db = await getDb();
   if (!db) return undefined;
@@ -190,10 +202,24 @@ export async function joinLobbyTable(userId: number, tableId: string, invitation
   const isFull = seated.length + 1 === 4;
   const status = isFull ? "in_progress" : "waiting";
   const gameId = isFull ? nanoid(14) : null;
-  const nextState = buildStartedTableState(table.state, seated.length + 1);
-  await db.update(gameTables).set({ status, phase: isFull ? "draw" : "lobby", state: nextState, updatedAt: now, startedAt: isFull ? now : null }).where(eq(gameTables.id, tableId));
+  const nextState = buildStartedTableState(table.state, seated.length + 1, now);
+  await db.update(gameTables).set({ status, phase: isFull ? "draw" : "lobby", currentPlayerUserId: isFull ? table.hostUserId : table.currentPlayerUserId, turnNumber: isFull ? 1 : table.turnNumber, state: nextState, updatedAt: now, startedAt: isFull ? now : null }).where(eq(gameTables.id, tableId));
   if (gameId) await db.insert(games).values({ id: gameId, tableId, status: "active", startedAt: now, finalState: { mode: "classic_pairs", stateVersion: 0, ...(privateRulesForTableMode(table.mode, table.state) ? { privateRules: privateRulesForTableMode(table.mode, table.state) } : {}) } });
   return { tableId, status, gameId, alreadySeated: false };
+}
+
+export async function regeneratePrivateInvitation(userId: number, tableId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, tableId)).limit(1))[0];
+  if (!table || table.mode !== "private_2v2") throw new Error("Private table not found");
+  if (!canConfigurePrivateTableRules(table, userId)) throw new Error("Only the table host can regenerate an invitation before the game starts");
+  const now = Date.now();
+  const privateRules = privateRulesForTableMode(table.mode, table.state)!;
+  const invitationToken = nanoid(32);
+  const invitationExpiresAt = now + 1000 * 60 * 60 * privateRules.inviteExpiryHours;
+  await db.update(gameTables).set({ invitationToken, invitationExpiresAt, updatedAt: now }).where(eq(gameTables.id, tableId));
+  return { invitationToken, invitationExpiresAt, privateRules };
 }
 
 export async function quickMatch(userId: number) {

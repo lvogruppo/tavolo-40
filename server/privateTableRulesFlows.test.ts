@@ -14,9 +14,9 @@ const fake = vi.hoisted(() => {
 
 vi.mock("drizzle-orm/mysql2", () => ({ drizzle: vi.fn(() => fake.db) }));
 
-import { updatePrivateTableRules } from "./db";
+import { regeneratePrivateInvitation, updatePrivateTableRules } from "./db";
 
-const rules = { turnDurationSeconds: 90 as const, chatEnabled: false, inviteExpiryHours: 24 as const };
+const rules = { turnDurationSeconds: 90 as const, chatEnabled: false, inviteExpiryHours: 24 as const, tableName: "Tavolo rapido", tableDescription: "Solo amici" };
 
 describe("flusso backend delle regole private", () => {
   beforeEach(() => {
@@ -42,5 +42,21 @@ describe("flusso backend delle regole private", () => {
     fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "in_progress", hostUserId: 11, invitationToken: null, invitationExpiresAt: null, state: {} }]);
     await expect(updatePrivateTableRules(11, "table-12345678", rules)).rejects.toThrow("before the game starts");
     expect(fake.update).not.toHaveBeenCalled();
+  });
+
+  it("rigenera il token soltanto per il creatore del tavolo privato in attesa", async () => {
+    fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "waiting", hostUserId: 11, invitationToken: "invite-123456789012", invitationExpiresAt: 1, state: { privateRules: rules } }]);
+    const result = await regeneratePrivateInvitation(11, "table-12345678");
+    expect(result.invitationToken).toHaveLength(32);
+    expect(result.invitationToken).not.toBe("invite-123456789012");
+    expect(result.privateRules).toEqual(rules);
+    expect(fake.set).toHaveBeenCalledWith(expect.objectContaining({ invitationToken: result.invitationToken, invitationExpiresAt: expect.any(Number) }));
+  });
+
+  it("blocca la rigenerazione invito per non-host e tavolo già avviato", async () => {
+    fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "waiting", hostUserId: 12, invitationToken: "old", invitationExpiresAt: 1, state: { privateRules: rules } }]);
+    await expect(regeneratePrivateInvitation(11, "table-12345678")).rejects.toThrow("Only the table host");
+    fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "in_progress", hostUserId: 11, invitationToken: "old", invitationExpiresAt: 1, state: { privateRules: rules } }]);
+    await expect(regeneratePrivateInvitation(11, "table-12345678")).rejects.toThrow("Only the table host");
   });
 });

@@ -8,6 +8,8 @@ export type PrivateTableRules = {
   turnDurationSeconds: PrivateTurnDurationSeconds;
   chatEnabled: boolean;
   inviteExpiryHours: PrivateInviteExpiryHours;
+  tableName: string;
+  tableDescription: string;
 };
 
 type ConfigurableTable = { mode: string; status: string; hostUserId: number | null };
@@ -16,6 +18,8 @@ export const DEFAULT_PRIVATE_TABLE_RULES: PrivateTableRules = {
   turnDurationSeconds: 60,
   chatEnabled: true,
   inviteExpiryHours: 168,
+  tableName: "Tavolo privato",
+  tableDescription: "",
 };
 
 export function normalizePrivateTableRules(input?: Partial<PrivateTableRules> | null): PrivateTableRules {
@@ -25,7 +29,9 @@ export function normalizePrivateTableRules(input?: Partial<PrivateTableRules> | 
   const inviteExpiryHours = PRIVATE_INVITE_EXPIRY_HOUR_OPTIONS.includes(input?.inviteExpiryHours as PrivateInviteExpiryHours)
     ? input!.inviteExpiryHours!
     : DEFAULT_PRIVATE_TABLE_RULES.inviteExpiryHours;
-  return { turnDurationSeconds, inviteExpiryHours, chatEnabled: input?.chatEnabled ?? DEFAULT_PRIVATE_TABLE_RULES.chatEnabled };
+  const tableName = typeof input?.tableName === "string" && input.tableName.trim().length >= 3 ? input.tableName.trim().slice(0, 48) : DEFAULT_PRIVATE_TABLE_RULES.tableName;
+  const tableDescription = typeof input?.tableDescription === "string" ? input.tableDescription.trim().slice(0, 240) : DEFAULT_PRIVATE_TABLE_RULES.tableDescription;
+  return { turnDurationSeconds, inviteExpiryHours, chatEnabled: input?.chatEnabled ?? DEFAULT_PRIVATE_TABLE_RULES.chatEnabled, tableName, tableDescription };
 }
 
 export function privateRulesFromTableState(state: Record<string, unknown> | null | undefined) {
@@ -41,6 +47,13 @@ export function canConfigurePrivateTableRules(table: ConfigurableTable, actorUse
   return table.mode === "private_2v2" && table.status === "waiting" && table.hostUserId === actorUserId;
 }
 
-export function buildStartedTableState(previousState: Record<string, unknown> | null | undefined, seatsFilled: number) {
-  return { ...(previousState ?? {}), version: 0, seatsFilled, mode: "classic_pairs" };
+export function buildStartedTableState(previousState: Record<string, unknown> | null | undefined, seatsFilled: number, now = Date.now()) {
+  const privateRules = previousState?.privateRules ? privateRulesFromTableState(previousState) : null;
+  return {
+    ...(previousState ?? {}),
+    version: 0,
+    seatsFilled,
+    mode: "classic_pairs",
+    ...(privateRules ? { turnDurationSeconds: privateRules.turnDurationSeconds, turnStartedAt: now, turnDeadlineAt: now + privateRules.turnDurationSeconds * 1000 } : {}),
+  };
 }
