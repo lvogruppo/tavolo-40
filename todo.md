@@ -116,3 +116,10 @@
 - [x] Migliorare l’impaginazione dei tavoli privati esistenti nella lobby, mantenendo leggibili nome, descrizione e azione copia su desktop e mobile.
 - [x] Rendere esplicitamente responsive la lista host-only dei tavoli privati su mobile, con URL troncato e azioni non sovrapposte.
 - [x] Aggiungere una QA browser mobile applicativa della lista host-only, con risposte tRPC simulate, verificando URL troncato e assenza di sovrapposizioni tra azioni.
+- [x] Consentire al creatore di archiviare un tavolo privato inattivo, invalidando l’invito e nascondendolo dalla lobby senza eliminare dati storici.
+- [x] Bloccare l’archiviazione per non-host, tavoli pubblici e tavoli già avviati o conclusi.
+- [x] Mostrare in sala e lobby un’azione host-only accessibile con conferma e feedback localizzati, quindi coprirla con test e QA browser.
+- [x] Verificare nel browser che un tavolo archiviato sparisca dalla lista host-only della lobby e non sia più riapribile da lì.
+- [x] Eseguire una QA browser esplicita dell’archiviazione dalla lobby: conferma, annulla, feedback localizzato e rimozione dalla lista.
+- [x] Documentare o testare esplicitamente che l’archiviazione conservi il record storico del tavolo mentre invalida invito e operazioni.
+- [x] Rimuovere dalla lobby il messaggio “Invito privato pronto” e il link appena invalidato dopo l’archiviazione del tavolo.

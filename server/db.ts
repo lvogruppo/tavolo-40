@@ -9,7 +9,7 @@ import { canChangeClubRoles, canLeaveClub, canManageClubChallenges, canTransferC
 import { determineWinningTeam } from "../shared/gameResult";
 import { calculateNextPlayerStats } from "../shared/playerStats";
 import { buildGameFinalization } from "../shared/gameFinalization";
-import { buildStartedTableState, canConfigurePrivateTableRules, normalizePrivateTableRules, privateRulesForTableMode, type PrivateTableRules } from "../shared/privateTableRules";
+import { buildStartedTableState, canArchivePrivateTable, canConfigurePrivateTableRules, normalizePrivateTableRules, privateRulesForTableMode, type PrivateTableRules } from "../shared/privateTableRules";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -133,7 +133,7 @@ export async function getTableRoom(userId: number, tableId: string) {
   const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, tableId));
   if (!seats.some(seat => seat.userId === userId) && table.hostUserId !== userId) throw new Error("Table seat required");
   const game = (await db.select().from(games).where(eq(games.tableId, tableId)).orderBy(desc(games.startedAt)).limit(1))[0] ?? null;
-  return { table, seats, game, privateRules: privateRulesForTableMode(table.mode, table.state), canManagePrivateRules: canConfigurePrivateTableRules(table, userId) };
+  return { table, seats, game, privateRules: privateRulesForTableMode(table.mode, table.state), canManagePrivateRules: canConfigurePrivateTableRules(table, userId), canArchivePrivateTable: canArchivePrivateTable(table, userId) };
 }
 
 export async function updatePrivateTableRules(userId: number, tableId: string, inputRules: PrivateTableRules) {
@@ -220,6 +220,20 @@ export async function regeneratePrivateInvitation(userId: number, tableId: strin
   const invitationExpiresAt = now + 1000 * 60 * 60 * privateRules.inviteExpiryHours;
   await db.update(gameTables).set({ invitationToken, invitationExpiresAt, updatedAt: now }).where(eq(gameTables.id, tableId));
   return { invitationToken, invitationExpiresAt, privateRules };
+}
+
+export async function archivePrivateTable(userId: number, tableId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, tableId)).limit(1))[0];
+  if (!table || table.mode !== "private_2v2") throw new Error("Private table not found");
+  if (!canArchivePrivateTable(table, userId)) {
+    if (table.hostUserId !== userId) throw new Error("Only the table host can archive this private table");
+    throw new Error("Only inactive private tables can be archived");
+  }
+  const now = Date.now();
+  await db.update(gameTables).set({ status: "cancelled", phase: "complete", invitationToken: null, invitationExpiresAt: null, state: { ...(table.state ?? {}), archivedAt: now, archivedBy: userId }, updatedAt: now, finishedAt: now }).where(eq(gameTables.id, tableId));
+  return { tableId, archivedAt: now };
 }
 
 export async function quickMatch(userId: number) {
@@ -501,6 +515,7 @@ export async function sendMessage(userId: number, input: { channel: ChatChannel;
   if (!db) throw new Error("Database unavailable");
   if (input.channel === "table") {
     const table = (await db.select().from(gameTables).where(eq(gameTables.id, input.channelId)).limit(1))[0];
+    if (table?.status === "cancelled") throw new Error("This private table has been archived");
     if (table?.mode === "private_2v2" && !privateRulesForTableMode(table.mode, table.state)?.chatEnabled) throw new Error("Table chat is disabled by the host");
   }
   const id = nanoid(14);

@@ -14,7 +14,7 @@ const fake = vi.hoisted(() => {
 
 vi.mock("drizzle-orm/mysql2", () => ({ drizzle: vi.fn(() => fake.db) }));
 
-import { regeneratePrivateInvitation, updatePrivateTableRules } from "./db";
+import { archivePrivateTable, regeneratePrivateInvitation, updatePrivateTableRules } from "./db";
 
 const rules = { turnDurationSeconds: 90 as const, chatEnabled: false, inviteExpiryHours: 24 as const, tableName: "Tavolo rapido", tableDescription: "Solo amici" };
 
@@ -58,5 +58,20 @@ describe("flusso backend delle regole private", () => {
     await expect(regeneratePrivateInvitation(11, "table-12345678")).rejects.toThrow("Only the table host");
     fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "in_progress", hostUserId: 11, invitationToken: "old", invitationExpiresAt: 1, state: { privateRules: rules } }]);
     await expect(regeneratePrivateInvitation(11, "table-12345678")).rejects.toThrow("Only the table host");
+  });
+
+  it("archivia solo il tavolo privato inattivo del creatore e invalida l’invito", async () => {
+    fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "waiting", hostUserId: 11, invitationToken: "old-invite", invitationExpiresAt: 1, state: { privateRules: rules } }]);
+    await expect(archivePrivateTable(11, "table-12345678")).resolves.toMatchObject({ tableId: "table-12345678" });
+    expect(fake.set).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled", invitationToken: null, invitationExpiresAt: null }));
+  });
+
+  it("rifiuta l’archiviazione per non-host, tavoli pubblici e tavoli già avviati", async () => {
+    fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "waiting", hostUserId: 12, state: {} }]);
+    await expect(archivePrivateTable(11, "table-12345678")).rejects.toThrow("Only the table host");
+    fake.selectResults.push([{ id: "table-12345678", mode: "public_2v2", status: "waiting", hostUserId: 11, state: {} }]);
+    await expect(archivePrivateTable(11, "table-12345678")).rejects.toThrow("Private table not found");
+    fake.selectResults.push([{ id: "table-12345678", mode: "private_2v2", status: "in_progress", hostUserId: 11, state: {} }]);
+    await expect(archivePrivateTable(11, "table-12345678")).rejects.toThrow("Only inactive private tables");
   });
 });

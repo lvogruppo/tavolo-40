@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { ChevronLeft, Copy, Link2, LockKeyhole, Plus, Radio, Settings2, UsersRound } from "lucide-react";
+import { ArchiveX, ChevronLeft, Copy, Link2, LockKeyhole, Plus, Radio, Settings2, UsersRound } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
@@ -23,6 +23,7 @@ export default function Lobby() {
   const [createdPrivateRules, setCreatedPrivateRules] = useState<PrivateTableRules | null>(null);
   const [privateRulesOpen, setPrivateRulesOpen] = useState(false);
   const [privateRules, setPrivateRules] = useState<PrivateTableRules>(DEFAULT_PRIVATE_TABLE_RULES);
+  const [archiveConfirmingTableId, setArchiveConfirmingTableId] = useState<string | null>(null);
 
   const createTable = trpc.tables.create.useMutation({
     onSuccess: table => {
@@ -38,6 +39,7 @@ export default function Lobby() {
   const joinTable = trpc.tables.join.useMutation({ onSuccess: result => { publicTables.refetch(); setLocation(`/table/${result.tableId}`); }, onError: () => setQueueFeedback(copy.actionFailed ?? "") });
   const quickMatch = trpc.tables.quickMatch.useMutation({ onSuccess: result => { setQueueFeedback(""); publicTables.refetch(); if (result.tableId) { setQueuePosition(null); setLocation(`/table/${result.tableId}`); } else if (result.queued && result.position !== undefined) setQueuePosition(result.position); }, onError: () => setQueueFeedback(copy.actionFailed ?? "") });
   const leaveQueue = trpc.tables.leaveQueue.useMutation({ onSuccess: () => { setQueuePosition(null); setQueueFeedback(""); }, onError: () => setQueueFeedback(copy.actionFailed ?? "") });
+  const archivePrivate = trpc.tables.archivePrivate.useMutation({ onSuccess: () => { setArchiveConfirmingTableId(null); setInvite(null); setCreatedPrivateRules(null); myPrivateTables.refetch(); setQueueFeedback(rulesCopy.archived); }, onError: () => setQueueFeedback(copy.actionFailed ?? "") });
 
   const create = (mode: "public_2v2" | "private_2v2") => {
     if (!isAuthenticated) return startLogin();
@@ -71,7 +73,7 @@ export default function Lobby() {
         {queueFeedback ? <p className="matchmaking-notice" role="alert">{queueFeedback}</p> : null}
         {invite && <div className="invite-created"><Link2 size={16} /><p>{copy.inviteReady}<br /><small>{invite}</small></p><button onClick={copyInvite} aria-label={copy.copyInvite}><Copy size={15} /></button></div>}
         {createdPrivateRules ? <div className="lobby-rules-summary"><b>{createdPrivateRules.tableName}</b>{createdPrivateRules.tableDescription ? <p>{createdPrivateRules.tableDescription}</p> : null}<ul>{privateRuleSummary(createdPrivateRules, locale).map(rule => <li key={rule}>{rule}</li>)}</ul></div> : null}
-        {myPrivateTables.data?.length ? <div className="lobby-rules-summary private-table-list"><b>{rulesCopy.title}</b>{myPrivateTables.data.map(table => <article key={table.id}><div><strong>{table.privateRules?.tableName ?? rulesCopy.title}</strong>{table.privateRules?.tableDescription ? <small>{table.privateRules.tableDescription}</small> : null}{table.invitationToken ? <small className="private-invite-url">{window.location.origin}/invite/{table.invitationToken}</small> : null}</div><div><Link href={`/table/${table.id}`}>{copy.privateTable}</Link>{table.invitationToken ? <button type="button" onClick={() => copyPrivateInvite(table.invitationToken)} aria-label={copy.copyInvite}><Copy size={14} /></button> : null}</div></article>)}</div> : null}
+        {myPrivateTables.data?.length ? <div className="lobby-rules-summary private-table-list"><b>{rulesCopy.title}</b>{myPrivateTables.data.map(table => <article key={table.id}><div><strong>{table.privateRules?.tableName ?? rulesCopy.title}</strong>{table.privateRules?.tableDescription ? <small>{table.privateRules.tableDescription}</small> : null}{table.invitationToken ? <small className="private-invite-url">{window.location.origin}/invite/{table.invitationToken}</small> : null}</div><div><Link href={`/table/${table.id}`}>{copy.privateTable}</Link>{table.invitationToken ? <button type="button" onClick={() => copyPrivateInvite(table.invitationToken)} aria-label={copy.copyInvite}><Copy size={14} /></button> : null}</div>{archiveConfirmingTableId === table.id ? <div className="private-archive-confirm" role="alertdialog" aria-label={rulesCopy.archiveTable}><p>{rulesCopy.archiveWarning}</p><button type="button" onClick={() => setArchiveConfirmingTableId(null)}>{rulesCopy.archiveCancel}</button><button type="button" onClick={() => archivePrivate.mutate({ tableId: table.id })} disabled={archivePrivate.isPending}><ArchiveX size={14} />{rulesCopy.archiveConfirm}</button></div> : <button type="button" className="private-archive-trigger" onClick={() => setArchiveConfirmingTableId(table.id)}><ArchiveX size={14} />{rulesCopy.archiveTable}</button>}</article>)}</div> : null}
       </div>
     </section>
     <section className="open-tables"><div className="open-tables-head"><div><p className="eyebrow"><span />{copy.available}</p><h2>{copy.openTables}</h2></div><span><i />{copy.refreshing}</span></div>

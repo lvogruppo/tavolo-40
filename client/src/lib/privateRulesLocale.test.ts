@@ -8,6 +8,9 @@ describe("private rules locale", () => {
       expect(privateRulesCopy[locale].turnDuration).not.toHaveLength(0);
       expect(privateRulesCopy[locale].inviteExpiry).not.toHaveLength(0);
       expect(privateRulesCopy[locale].chat).not.toHaveLength(0);
+      expect(privateRulesCopy[locale].archiveTable).not.toHaveLength(0);
+      expect(privateRulesCopy[locale].archiveConfirm).not.toHaveLength(0);
+      expect(privateRulesCopy[locale].archived).not.toHaveLength(0);
     }
   });
 
