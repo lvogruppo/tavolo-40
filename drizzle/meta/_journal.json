@@ -43,6 +43,13 @@
       "when": 1787141999439,
       "tag": "0005_bored_nemesis",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1787150674735,
+      "tag": "0006_big_professor_monster",
+      "breakpoints": true
     }
   ]
 }

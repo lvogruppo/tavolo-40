@@ -152,6 +152,19 @@ export const games = mysqlTable(
   table => [index("games_table_idx").on(table.tableId, table.startedAt), index("games_status_idx").on(table.status, table.finishedAt)],
 );
 
+export const gameStates = mysqlTable(
+  "game_states",
+  {
+    gameId: varchar("gameId", { length: 36 }).primaryKey(),
+    tableId: varchar("tableId", { length: 36 }).notNull(),
+    stateVersion: int("stateVersion").default(0).notNull(),
+    schemaVersion: int("schemaVersion").default(1).notNull(),
+    state: json("state").$type<Record<string, unknown>>().notNull(),
+    updatedAt: bigint("updatedAt", { mode: "number" }).notNull(),
+  },
+  table => [uniqueIndex("game_states_table_unique").on(table.tableId), index("game_states_updated_idx").on(table.updatedAt)],
+);
+
 export const moveTypes = ["draw", "take_discard", "open_meld", "attach_card", "replace_wildcard", "discard", "take_pozzetto", "close"] as const;
 
 export const gameMoves = mysqlTable(
@@ -161,13 +174,14 @@ export const gameMoves = mysqlTable(
     gameId: varchar("gameId", { length: 36 }).notNull(),
     tableId: varchar("tableId", { length: 36 }).notNull(),
     actorUserId: int("actorUserId"),
+    actionId: varchar("actionId", { length: 48 }),
     turnNumber: int("turnNumber").notNull(),
     moveType: mysqlEnum("moveType", moveTypes).notNull(),
     payload: json("payload").$type<Record<string, unknown>>().notNull(),
     stateVersion: int("stateVersion").notNull(),
     createdAt: bigint("createdAt", { mode: "number" }).notNull(),
   },
-  table => [index("game_moves_game_turn_idx").on(table.gameId, table.turnNumber), index("game_moves_table_version_idx").on(table.tableId, table.stateVersion)],
+  table => [index("game_moves_game_turn_idx").on(table.gameId, table.turnNumber), index("game_moves_table_version_idx").on(table.tableId, table.stateVersion), uniqueIndex("game_moves_table_action_unique").on(table.tableId, table.actionId)],
 );
 
 export const messageChannels = ["lobby", "table", "club", "tournament"] as const;
@@ -333,6 +347,7 @@ export type PlayerStats = typeof playerStats.$inferSelect;
 export type GameTable = typeof gameTables.$inferSelect;
 export type GameSeat = typeof gameSeats.$inferSelect;
 export type Game = typeof games.$inferSelect;
+export type GameState = typeof gameStates.$inferSelect;
 export type GameMove = typeof gameMoves.$inferSelect;
 export type Club = typeof clubs.$inferSelect;
 export type Tournament = typeof tournaments.$inferSelect;

@@ -3,7 +3,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { createClub, createClubChallenge, createLobbyTable, createTournament, finalizeMultiplayerGame, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getTableRoom, joinClub, joinLobbyTable, leaveClub, leaveMatchmakingQueue, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listMyPrivateLobbyTables, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
+import { createClub, createClubChallenge, createLobbyTable, createTournament, executeMultiplayerAction, finalizeMultiplayerGame, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getTableRoom, joinClub, joinLobbyTable, leaveClub, leaveMatchmakingQueue, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listMyPrivateLobbyTables, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
 import { archivePrivateTable, regeneratePrivateInvitation, restoreArchivedPrivateTable, updatePrivateTableRules } from "./db";
 
 const privateRulesInput = z.object({
@@ -13,6 +13,18 @@ const privateRulesInput = z.object({
   tableName: z.string().trim().min(3).max(48),
   tableDescription: z.string().trim().max(240),
 });
+
+const multiplayerActionBase = { actionId: z.string().min(8).max(48), expectedStateVersion: z.number().int().min(0) };
+const multiplayerActionInput = z.discriminatedUnion("type", [
+  z.object({ ...multiplayerActionBase, type: z.literal("draw_deck") }),
+  z.object({ ...multiplayerActionBase, type: z.literal("take_discard") }),
+  z.object({ ...multiplayerActionBase, type: z.literal("open_meld"), cardIds: z.array(z.string().min(3).max(32)).min(3).max(14) }),
+  z.object({ ...multiplayerActionBase, type: z.literal("attach_meld"), meldId: z.string().min(3).max(48), cardIds: z.array(z.string().min(3).max(32)).min(1).max(14) }),
+  z.object({ ...multiplayerActionBase, type: z.literal("replace_wildcard"), meldId: z.string().min(3).max(48), wildCardId: z.string().min(3).max(32), naturalCardId: z.string().min(3).max(32) }),
+  z.object({ ...multiplayerActionBase, type: z.literal("discard"), cardId: z.string().min(3).max(32) }),
+  z.object({ ...multiplayerActionBase, type: z.literal("take_pozzetto") }),
+  z.object({ ...multiplayerActionBase, type: z.literal("close_hand"), finalDiscardId: z.string().min(3).max(32) }),
+]);
 
 export const appRouter = router({
   system: systemRouter,
@@ -42,6 +54,7 @@ export const appRouter = router({
     regenerateInvite: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => regeneratePrivateInvitation(ctx.user.id, input.tableId)),
     archivePrivate: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => archivePrivateTable(ctx.user.id, input.tableId)),
     restorePrivate: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).mutation(({ ctx, input }) => restoreArchivedPrivateTable(ctx.user.id, input.tableId)),
+    play: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36), action: multiplayerActionInput })).mutation(({ ctx, input }) => executeMultiplayerAction(ctx.user.id, input.tableId, input.action)),
     quickMatch: protectedProcedure.mutation(({ ctx }) => quickMatch(ctx.user.id)),
     leaveQueue: protectedProcedure.mutation(({ ctx }) => leaveMatchmakingQueue(ctx.user.id)),
     finalize: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36), teamAScore: z.number().int().min(-1000).max(5000), teamBScore: z.number().int().min(-1000).max(5000) })).mutation(({ ctx, input }) => finalizeMultiplayerGame(ctx.user.id, input)),

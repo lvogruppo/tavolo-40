@@ -38,6 +38,7 @@ describe("protected procedures", () => {
     await expect(caller.tables.quickMatch()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.tables.leaveQueue()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.tables.finalize({ tableId: "table-12345678", teamAScore: 120, teamBScore: 80 })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.tables.play({ tableId: "table-12345678", action: { type: "draw_deck", actionId: "action-12345678", expectedStateVersion: 0 } })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.tables.updatePrivateRules({ tableId: "table-12345678", privateRules: { turnDurationSeconds: 60, chatEnabled: true, inviteExpiryHours: 168 } })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.practice.record({ playerScore: 120, opponentScore: 80 })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.chat.send({ channel: "lobby", channelId: "global", body: "Hello table" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });

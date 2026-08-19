@@ -127,3 +127,10 @@
 - [x] Mostrare nel profilo una sezione “Tavoli archiviati” con stato, data, metadati e azione di ripristino host-only.
 - [x] Notificare i partecipanti/invitati identificati quando un link privato viene invalidato per archiviazione, rigenerazione o ripristino.
 - [x] Coprire con test e QA browser ripristino, storico e notifiche senza esporre tavoli archiviati nella lobby pubblica.
+- [x] Consolidare un backlog strutturale, originale e prioritizzato dei miglioramenti del tavolo emersi dal video di riferimento, distinguendo fondazioni di gioco, esperienza utente e funzionalità sociali.
+- [x] Definire il contratto versionato dello stato multiplayer Classic Pairs, includendo visibilità pubblica e privata, fasi, azioni e requisiti di idempotenza.
+- [x] Estendere lo schema persistente con stato di gioco e registro azioni, applicando una migrazione non distruttiva.
+- [x] Implementare snapshot multiplayer privati e transizioni server-side per le azioni fondamentali, senza esporre le mani avversarie.
+- [x] Collegare la sala multiplayer al nuovo stato autorevole con ripresa dopo refresh, stati di rete e feedback di turno accessibili.
+- [x] Aggiungere test di autorizzazione, idempotenza, riservatezza delle mani, riconnessione e transizioni di gioco per la Fase A.
+- [x] Documentare e pianificare gli incrementi successivi fino alla giocabilità completa 2v2: azioni fondamentali, pozzetto, Burraco, chiusura e punteggio.

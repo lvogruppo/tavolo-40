@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { clubChallenges, clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, matchmakingQueue, messages, playerAchievements, playerStats, profiles, tableNotifications, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
+import { clubChallenges, clubMemberships, clubs, games, gameMoves, gameSeats, gameStates, gameTables, InsertUser, matchmakingQueue, messages, playerAchievements, playerStats, profiles, tableNotifications, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { nanoid } from "nanoid";
 import { buildEliminationBracket } from "../shared/tournamentBracket";
@@ -10,6 +10,8 @@ import { determineWinningTeam } from "../shared/gameResult";
 import { calculateNextPlayerStats } from "../shared/playerStats";
 import { buildGameFinalization } from "../shared/gameFinalization";
 import { buildStartedTableState, canArchivePrivateTable, canConfigurePrivateTableRules, canRestorePrivateTable, normalizePrivateTableRules, privateRulesForTableMode, type PrivateTableRules } from "../shared/privateTableRules";
+import { applyClassicPairsMultiplayerAction, createPersistedClassicPairsState, createPrivateClassicPairsSnapshot, type MultiplayerActionInput, type PersistedClassicPairsState } from "../shared/game/multiplayerContracts";
+import { teamForSeat } from "../shared/game/classicPairsEngine";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -142,7 +144,43 @@ export async function getTableRoom(userId: number, tableId: string) {
   const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, tableId));
   if (!seats.some(seat => seat.userId === userId) && table.hostUserId !== userId) throw new Error("Table seat required");
   const game = (await db.select().from(games).where(eq(games.tableId, tableId)).orderBy(desc(games.startedAt)).limit(1))[0] ?? null;
-  return { table, seats, game, privateRules: privateRulesForTableMode(table.mode, table.state), canManagePrivateRules: canConfigurePrivateTableRules(table, userId), canArchivePrivateTable: canArchivePrivateTable(table, userId), canRestorePrivateTable: canRestorePrivateTable(table, userId) };
+  const currentSeat = seats.find(seat => seat.userId === userId) ?? null;
+  const persistedState = game?.status === "active" ? (await db.select().from(gameStates).where(eq(gameStates.gameId, game.id)).limit(1))[0] ?? null : null;
+  const multiplayer = persistedState && currentSeat ? createPrivateClassicPairsSnapshot(persistedState.state as PersistedClassicPairsState, persistedState.stateVersion, currentSeat.position) : null;
+  return { table, seats, game, multiplayer, privateRules: privateRulesForTableMode(table.mode, table.state), canManagePrivateRules: canConfigurePrivateTableRules(table, userId), canArchivePrivateTable: canArchivePrivateTable(table, userId), canRestorePrivateTable: canRestorePrivateTable(table, userId) };
+}
+
+const moveTypeForAction = { draw_deck: "draw", take_discard: "take_discard", open_meld: "open_meld", attach_meld: "attach_card", replace_wildcard: "replace_wildcard", discard: "discard", take_pozzetto: "take_pozzetto", close_hand: "close" } as const;
+
+function readPersistedClassicPairsState(value: Record<string, unknown>, gameId: string, tableId: string): PersistedClassicPairsState {
+  if (value.schemaVersion !== 1 || value.gameId !== gameId || value.tableId !== tableId || !Array.isArray(value.drawPile) || !Array.isArray(value.discardPile) || !value.hands || !value.melds) throw new Error("Multiplayer state is unavailable");
+  return value as unknown as PersistedClassicPairsState;
+}
+
+export async function executeMultiplayerAction(actorUserId: number, tableId: string, input: MultiplayerActionInput) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, tableId)).limit(1))[0];
+  if (!table || table.status !== "in_progress") throw new Error("Active table not found");
+  const game = (await db.select().from(games).where(and(eq(games.tableId, tableId), eq(games.status, "active"))).orderBy(desc(games.startedAt)).limit(1))[0];
+  if (!game) throw new Error("Active game not found");
+  const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, tableId));
+  const seat = seats.find(candidate => candidate.userId === actorUserId);
+  if (!seat) throw new Error("Table seat required");
+  const stateRow = (await db.select().from(gameStates).where(eq(gameStates.gameId, game.id)).limit(1))[0];
+  if (!stateRow) throw new Error("Multiplayer state is unavailable");
+  const state = readPersistedClassicPairsState(stateRow.state, game.id, tableId);
+  const existingMove = (await db.select().from(gameMoves).where(and(eq(gameMoves.tableId, tableId), eq(gameMoves.actionId, input.actionId))).limit(1))[0];
+  if (existingMove) return { idempotent: true, receipt: { actionId: input.actionId, resultingStateVersion: existingMove.stateVersion }, snapshot: createPrivateClassicPairsSnapshot(state, stateRow.stateVersion, seat.position) };
+  if (stateRow.stateVersion !== input.expectedStateVersion) throw new Error("State version mismatch");
+  if (state.activePosition !== seat.position) throw new Error("It is not your turn");
+  const now = Date.now();
+  const nextState = applyClassicPairsMultiplayerAction(state, input, now);
+  const nextStateVersion = stateRow.stateVersion + 1;
+  await db.update(gameStates).set({ state: nextState, stateVersion: nextStateVersion, updatedAt: now }).where(and(eq(gameStates.gameId, game.id), eq(gameStates.stateVersion, stateRow.stateVersion)));
+  await db.insert(gameMoves).values({ id: nanoid(14), gameId: game.id, tableId, actorUserId, actionId: input.actionId, turnNumber: state.turnNumber, moveType: moveTypeForAction[input.type], payload: input, stateVersion: nextStateVersion, createdAt: now });
+  await db.update(gameTables).set({ stateVersion: nextStateVersion, phase: nextState.phase === "choose" ? "draw" : nextState.phase === "complete" ? "scoring" : "play", currentPlayerUserId: nextState.phase === "complete" ? null : seats.find(candidate => candidate.position === nextState.activePosition)?.userId ?? null, turnNumber: nextState.turnNumber, updatedAt: now }).where(eq(gameTables.id, tableId));
+  return { idempotent: false, receipt: { actionId: input.actionId, resultingStateVersion: nextStateVersion }, snapshot: createPrivateClassicPairsSnapshot(nextState, nextStateVersion, seat.position) };
 }
 
 export async function updatePrivateTableRules(userId: number, tableId: string, inputRules: PrivateTableRules) {
@@ -213,7 +251,11 @@ export async function joinLobbyTable(userId: number, tableId: string, invitation
   const gameId = isFull ? nanoid(14) : null;
   const nextState = buildStartedTableState(table.state, seated.length + 1, now);
   await db.update(gameTables).set({ status, phase: isFull ? "draw" : "lobby", currentPlayerUserId: isFull ? table.hostUserId : table.currentPlayerUserId, turnNumber: isFull ? 1 : table.turnNumber, state: nextState, updatedAt: now, startedAt: isFull ? now : null }).where(eq(gameTables.id, tableId));
-  if (gameId) await db.insert(games).values({ id: gameId, tableId, status: "active", startedAt: now, finalState: { mode: "classic_pairs", stateVersion: 0, ...(privateRulesForTableMode(table.mode, table.state) ? { privateRules: privateRulesForTableMode(table.mode, table.state) } : {}) } });
+  if (gameId) {
+    const multiplayerState = createPersistedClassicPairsState(gameId, tableId, now);
+    await db.insert(games).values({ id: gameId, tableId, status: "active", startedAt: now, finalState: { mode: "classic_pairs", stateVersion: 0, ...(privateRulesForTableMode(table.mode, table.state) ? { privateRules: privateRulesForTableMode(table.mode, table.state) } : {}) } });
+    await db.insert(gameStates).values({ gameId, tableId, stateVersion: 0, schemaVersion: 1, state: multiplayerState, updatedAt: now });
+  }
   return { tableId, status, gameId, alreadySeated: false };
 }
 
