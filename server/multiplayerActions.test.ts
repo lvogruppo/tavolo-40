@@ -35,7 +35,7 @@ describe("azioni multiplayer autorevoli", () => {
   beforeEach(() => { process.env.DATABASE_URL = "mysql://test"; fake.results.length = 0; vi.clearAllMocks(); });
 
   it("applica una pescata del giocatore attivo, incrementa la versione e restituisce solo la mano del richiedente", async () => {
-    const state = createPersistedClassicPairsState(game.id, table.id, 10, () => .42);
+    const state = createPersistedClassicPairsState(game.id, table.id, Date.now(), () => .42);
     fake.results.push([table], [game], seats, [{ gameId: game.id, tableId: table.id, stateVersion: 0, state }], []);
     const result = await executeMultiplayerAction(11, table.id, { type: "draw_deck", actionId: "action-12345678", expectedStateVersion: 0 });
     expect(result.idempotent).toBe(false);
@@ -47,7 +47,7 @@ describe("azioni multiplayer autorevoli", () => {
   });
 
   it("restituisce in modo idempotente la ricevuta di un actionId già registrato", async () => {
-    const state = createPersistedClassicPairsState(game.id, table.id, 10, () => .42);
+    const state = createPersistedClassicPairsState(game.id, table.id, Date.now(), () => .42);
     fake.results.push([table], [game], seats, [{ gameId: game.id, tableId: table.id, stateVersion: 1, state }], [{ actionId: "action-12345678", stateVersion: 1 }]);
     const result = await executeMultiplayerAction(11, table.id, { type: "draw_deck", actionId: "action-12345678", expectedStateVersion: 0 });
     expect(result.idempotent).toBe(true);
@@ -57,7 +57,7 @@ describe("azioni multiplayer autorevoli", () => {
   });
 
   it("blocca l’azione di un posto che non ha il turno", async () => {
-    const state = createPersistedClassicPairsState(game.id, table.id, 10, () => .42);
+    const state = createPersistedClassicPairsState(game.id, table.id, Date.now(), () => .42);
     fake.results.push([table], [game], seats, [{ gameId: game.id, tableId: table.id, stateVersion: 0, state }], []);
     await expect(executeMultiplayerAction(12, table.id, { type: "draw_deck", actionId: "action-98765432", expectedStateVersion: 0 })).rejects.toThrow("It is not your turn");
     expect(fake.update).not.toHaveBeenCalled();

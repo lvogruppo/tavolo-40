@@ -3,7 +3,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { createClub, createClubChallenge, createLobbyTable, createTournament, executeMultiplayerAction, finalizeMultiplayerGame, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getTableRoom, joinClub, joinLobbyTable, leaveClub, leaveMatchmakingQueue, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listMyPrivateLobbyTables, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
+import { createClub, createClubChallenge, createLobbyTable, createTournament, executeMultiplayerAction, finalizeMultiplayerGame, generateTournamentBracket, getLobbyInvite, getOrCreatePlayerOverview, getPublicTableSpectator, getTableRoom, joinClub, joinLobbyTable, leaveClub, leaveMatchmakingQueue, listClubChallenges, listClubMembers, listClubs, listLeaderboard, listMessages, listMyClubMemberships, listMyPrivateLobbyTables, listPublicLobbyTables, listTournamentBracket, listTournaments, quickMatch, recordPracticeResult, registerTournamentTeam, reportTournamentMatchResult, respondToClubChallenge, sendMessage, transferClubOwnership, updateClubMemberRole, updatePlayerProfile } from "./db";
 import { archivePrivateTable, regeneratePrivateInvitation, restoreArchivedPrivateTable, updatePrivateTableRules } from "./db";
 
 const privateRulesInput = z.object({
@@ -48,6 +48,7 @@ export const appRouter = router({
     myPrivate: protectedProcedure.query(({ ctx }) => listMyPrivateLobbyTables(ctx.user.id)),
     create: protectedProcedure.input(z.object({ mode: z.enum(["public_2v2", "private_2v2"]), privateRules: privateRulesInput.optional() })).mutation(({ ctx, input }) => createLobbyTable(ctx.user.id, input.mode, input.privateRules)),
     invite: publicProcedure.input(z.object({ token: z.string().min(12).max(64) })).query(({ input }) => getLobbyInvite(input.token)),
+    spectate: publicProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).query(({ input }) => getPublicTableSpectator(input.tableId)),
     room: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36) })).query(({ ctx, input }) => getTableRoom(ctx.user.id, input.tableId)),
     join: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36), invitationToken: z.string().min(12).max(64).optional() })).mutation(({ ctx, input }) => joinLobbyTable(ctx.user.id, input.tableId, input.invitationToken)),
     updatePrivateRules: protectedProcedure.input(z.object({ tableId: z.string().min(8).max(36), privateRules: privateRulesInput })).mutation(({ ctx, input }) => updatePrivateTableRules(ctx.user.id, input.tableId, input.privateRules)),

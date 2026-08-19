@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyClassicPairsMultiplayerAction, createPersistedClassicPairsState, createPrivateClassicPairsSnapshot, createPublicClassicPairsSnapshot } from "./multiplayerContracts";
+import { applyClassicPairsMultiplayerAction, createPersistedClassicPairsState, createPrivateClassicPairsSnapshot, createPublicClassicPairsSnapshot, expireClassicPairsMultiplayerTurn } from "./multiplayerContracts";
+import { createDeck } from "./classicPairsEngine";
 
 describe("contratto multiplayer Classic Pairs", () => {
   it("espone una sola mano privata e non fa filtrare le mani degli altri posti nello snapshot pubblico", () => {
@@ -28,5 +29,28 @@ describe("contratto multiplayer Classic Pairs", () => {
     expect(reconnected.stateVersion).toBe(1);
     expect(reconnected.phase).toBe("play");
     expect(reconnected.hand).toEqual(persistedAfterDraw.hands.north);
+  });
+
+  it("allo scadere pesca, scarta la carta con valore minore e ruota il turno con una nuova deadline", () => {
+    const state = createPersistedClassicPairsState("game-123", "table-123", 10, () => .42, 30);
+    const expired = expireClassicPairsMultiplayerTurn(state, 30_011);
+    expect(expired.phase).toBe("choose");
+    expect(expired.activePosition).toBe("east");
+    expect(expired.turnNumber).toBe(2);
+    expect(expired.hands.north).toHaveLength(11);
+    expect(expired.turnDeadlineAt).toBe(60_011);
+  });
+
+  it("apre e poi estende un meld della propria squadra soltanto attraverso transizioni autorevoli", () => {
+    const cards = createDeck();
+    const card = (id: string) => cards.find(candidate => candidate.id === id)!;
+    const initial = createPersistedClassicPairsState("game-123", "table-123", 10, () => .42);
+    const playing = { ...initial, phase: "play" as const, hands: { ...initial.hands, north: [card("1-3-clubs"), card("1-4-clubs"), card("1-5-clubs"), card("1-6-clubs")] } };
+    const opened = applyClassicPairsMultiplayerAction(playing, { type: "open_meld", cardIds: ["1-3-clubs", "1-4-clubs", "1-5-clubs"] }, 20);
+    expect(opened.melds.a).toHaveLength(1);
+    expect(opened.hands.north).toHaveLength(1);
+    const extended = applyClassicPairsMultiplayerAction(opened, { type: "attach_meld", meldId: opened.melds.a[0].id, cardIds: ["1-6-clubs"] }, 30);
+    expect(extended.melds.a[0].cards).toHaveLength(4);
+    expect(extended.hands.north).toHaveLength(0);
   });
 });

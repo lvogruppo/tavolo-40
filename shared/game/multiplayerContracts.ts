@@ -1,5 +1,5 @@
 import type { Card, ClassicPairsState, Meld, SeatPosition, TeamSide } from "./contracts";
-import { attachToMeld, closeHand, createClassicPairsState, discardCard, drawCard, openMeld, replaceWildCard, takeDiscardPile, takePozzetto } from "./classicPairsEngine";
+import { attachToMeld, cardPoints, closeHand, createClassicPairsState, discardCard, drawCard, openMeld, replaceWildCard, takeDiscardPile, takePozzetto } from "./classicPairsEngine";
 
 export const multiplayerActionTypes = ["draw_deck", "take_discard", "open_meld", "attach_meld", "replace_wildcard", "discard", "take_pozzetto", "close_hand"] as const;
 
@@ -26,9 +26,12 @@ export type PersistedClassicPairsState = ClassicPairsState & {
   tableId: string;
   createdAt: number;
   updatedAt: number;
+  turnDurationSeconds: number;
+  turnStartedAt: number;
+  turnDeadlineAt: number;
 };
 
-export type PublicMeld = Omit<Meld, "cards"> & { cardCount: number; burraco: boolean };
+export type PublicMeld = Meld & { cardCount: number; burraco: boolean };
 
 export type PublicClassicPairsSnapshot = {
   schemaVersion: 1;
@@ -44,6 +47,9 @@ export type PublicClassicPairsSnapshot = {
   takenPozzetto: Record<TeamSide, boolean>;
   melds: Record<TeamSide, PublicMeld[]>;
   handCounts: Record<SeatPosition, number>;
+  turnDurationSeconds: number;
+  turnStartedAt: number;
+  turnDeadlineAt: number;
   updatedAt: number;
 };
 
@@ -61,8 +67,8 @@ export type MultiplayerActionReceipt = {
   createdAt: number;
 };
 
-export function createPersistedClassicPairsState(gameId: string, tableId: string, now = Date.now(), random?: () => number): PersistedClassicPairsState {
-  return { ...createClassicPairsState(random), schemaVersion: 1, gameId, tableId, createdAt: now, updatedAt: now };
+export function createPersistedClassicPairsState(gameId: string, tableId: string, now = Date.now(), random?: () => number, turnDurationSeconds = 60): PersistedClassicPairsState {
+  return { ...createClassicPairsState(random), schemaVersion: 1, gameId, tableId, createdAt: now, updatedAt: now, turnDurationSeconds, turnStartedAt: now, turnDeadlineAt: now + turnDurationSeconds * 1000 };
 }
 
 export function applyClassicPairsMultiplayerAction(state: PersistedClassicPairsState, action: MultiplayerActionPayload, now = Date.now()): PersistedClassicPairsState {
@@ -78,11 +84,23 @@ export function applyClassicPairsMultiplayerAction(state: PersistedClassicPairsS
       case "close_hand": return closeHand(state, action.finalDiscardId);
     }
   })();
-  return { ...next, schemaVersion: 1, gameId: state.gameId, tableId: state.tableId, createdAt: state.createdAt, updatedAt: now };
+  const rotatedTurn = next.turnNumber !== state.turnNumber;
+  return { ...next, schemaVersion: 1, gameId: state.gameId, tableId: state.tableId, createdAt: state.createdAt, updatedAt: now, turnDurationSeconds: state.turnDurationSeconds, turnStartedAt: rotatedTurn ? now : state.turnStartedAt, turnDeadlineAt: rotatedTurn ? now + state.turnDurationSeconds * 1000 : state.turnDeadlineAt };
+}
+
+export function expireClassicPairsMultiplayerTurn(state: PersistedClassicPairsState, now = Date.now()): PersistedClassicPairsState {
+  if (state.phase === "complete" || now < state.turnDeadlineAt) return state;
+  let working: ClassicPairsState = state.phase === "choose" ? drawCard(state) : state;
+  const team = working.activePosition === "north" || working.activePosition === "south" ? "a" : "b";
+  if (working.hands[working.activePosition].length === 0 && !working.takenPozzetto[team]) working = takePozzetto(working);
+  const autoDiscard = [...working.hands[working.activePosition]].sort((left, right) => cardPoints(left) - cardPoints(right))[0];
+  const next = autoDiscard ? discardCard(working, autoDiscard.id) : working;
+  const rotatedTurn = next.turnNumber !== state.turnNumber;
+  return { ...next, schemaVersion: 1, gameId: state.gameId, tableId: state.tableId, createdAt: state.createdAt, updatedAt: now, turnDurationSeconds: state.turnDurationSeconds, turnStartedAt: rotatedTurn ? now : state.turnStartedAt, turnDeadlineAt: rotatedTurn ? now + state.turnDurationSeconds * 1000 : state.turnDeadlineAt };
 }
 
 function publicMeld(meld: Meld): PublicMeld {
-  return { id: meld.id, team: meld.team, kind: meld.kind, purity: meld.purity, cardCount: meld.cards.length, burraco: meld.cards.length >= 7 };
+  return { ...meld, cardCount: meld.cards.length, burraco: meld.cards.length >= 7 };
 }
 
 export function createPublicClassicPairsSnapshot(state: PersistedClassicPairsState, stateVersion: number): PublicClassicPairsSnapshot {
@@ -105,6 +123,9 @@ export function createPublicClassicPairsSnapshot(state: PersistedClassicPairsSta
       south: state.hands.south.length,
       west: state.hands.west.length,
     },
+    turnDurationSeconds: state.turnDurationSeconds,
+    turnStartedAt: state.turnStartedAt,
+    turnDeadlineAt: state.turnDeadlineAt,
     updatedAt: state.updatedAt,
   };
 }

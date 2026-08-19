@@ -19,6 +19,7 @@ import Community from "./pages/Community";
 import Invite from "./pages/Invite";
 import Rules from "./pages/Rules";
 import TableRoom from "./pages/TableRoom";
+import Spectate from "./pages/Spectate";
 
 function OnboardingGate({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -29,7 +30,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
 }
 
 function Router() {
-  return <Switch><Route path="/" component={Home} /><Route path="/play" component={Play} /><Route path="/lobby" component={Lobby} /><Route path="/table/:tableId" component={TableRoom} /><Route path="/invite/:token" component={Invite} /><Route path="/community" component={Community} /><Route path="/rules" component={Rules} /><Route path="/profile" component={Profile} /><Route path="/leaderboard" component={Leaderboard} /><Route path="/404" component={NotFound} /><Route component={NotFound} /></Switch>;
+  return <Switch><Route path="/" component={Home} /><Route path="/play" component={Play} /><Route path="/lobby" component={Lobby} /><Route path="/watch/:tableId" component={Spectate} /><Route path="/table/:tableId" component={TableRoom} /><Route path="/invite/:token" component={Invite} /><Route path="/community" component={Community} /><Route path="/rules" component={Rules} /><Route path="/profile" component={Profile} /><Route path="/leaderboard" component={Leaderboard} /><Route path="/404" component={NotFound} /><Route component={NotFound} /></Switch>;
 }
 
 function App() {
