@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { clubChallenges, clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, matchmakingQueue, messages, playerAchievements, playerStats, profiles, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
+import { clubChallenges, clubMemberships, clubs, games, gameSeats, gameTables, InsertUser, matchmakingQueue, messages, playerAchievements, playerStats, profiles, tableNotifications, tournamentMatches, tournamentParticipants, tournaments, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { nanoid } from "nanoid";
 import { buildEliminationBracket } from "../shared/tournamentBracket";
@@ -9,7 +9,7 @@ import { canChangeClubRoles, canLeaveClub, canManageClubChallenges, canTransferC
 import { determineWinningTeam } from "../shared/gameResult";
 import { calculateNextPlayerStats } from "../shared/playerStats";
 import { buildGameFinalization } from "../shared/gameFinalization";
-import { buildStartedTableState, canArchivePrivateTable, canConfigurePrivateTableRules, normalizePrivateTableRules, privateRulesForTableMode, type PrivateTableRules } from "../shared/privateTableRules";
+import { buildStartedTableState, canArchivePrivateTable, canConfigurePrivateTableRules, canRestorePrivateTable, normalizePrivateTableRules, privateRulesForTableMode, type PrivateTableRules } from "../shared/privateTableRules";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -64,7 +64,16 @@ export async function getOrCreatePlayerOverview(userId: number) {
   const achievements = (await db.select().from(playerAchievements).where(eq(playerAchievements.userId, userId))).map(achievement => ({ id: achievement.achievementId, label: achievementLabels[achievement.achievementId] ?? achievement.achievementId, unlockedAt: achievement.unlockedAt }));
   const history = await db.select({ id: games.id, status: games.status, winningTeam: games.winningTeam, teamAScore: games.teamAScore, teamBScore: games.teamBScore, startedAt: games.startedAt, finishedAt: games.finishedAt })
     .from(games).innerJoin(gameSeats, eq(games.tableId, gameSeats.tableId)).where(eq(gameSeats.userId, userId)).orderBy(desc(games.startedAt)).limit(20);
-  return { profile, stats, achievements, history };
+  const archivedTables = await db.select().from(gameTables).where(and(eq(gameTables.hostUserId, userId), eq(gameTables.mode, "private_2v2"), eq(gameTables.status, "cancelled"))).orderBy(desc(gameTables.finishedAt)).limit(20);
+  const notifications = await db.select().from(tableNotifications).where(eq(tableNotifications.userId, userId)).orderBy(desc(tableNotifications.createdAt)).limit(20);
+  return {
+    profile,
+    stats,
+    achievements,
+    history,
+    archivedTables: archivedTables.map(table => ({ id: table.id, archivedAt: table.finishedAt ?? table.updatedAt, privateRules: privateRulesForTableMode(table.mode, table.state) })),
+    notifications,
+  };
 }
 
 export async function updatePlayerProfile(userId: number, input: { nickname: string; avatarUrl?: string | null; avatarKey: "jade" | "copper" | "plum" | "gold"; bio?: string | null; locale: "it" | "en" | "es" | "pt" }) {
@@ -133,7 +142,7 @@ export async function getTableRoom(userId: number, tableId: string) {
   const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, tableId));
   if (!seats.some(seat => seat.userId === userId) && table.hostUserId !== userId) throw new Error("Table seat required");
   const game = (await db.select().from(games).where(eq(games.tableId, tableId)).orderBy(desc(games.startedAt)).limit(1))[0] ?? null;
-  return { table, seats, game, privateRules: privateRulesForTableMode(table.mode, table.state), canManagePrivateRules: canConfigurePrivateTableRules(table, userId), canArchivePrivateTable: canArchivePrivateTable(table, userId) };
+  return { table, seats, game, privateRules: privateRulesForTableMode(table.mode, table.state), canManagePrivateRules: canConfigurePrivateTableRules(table, userId), canArchivePrivateTable: canArchivePrivateTable(table, userId), canRestorePrivateTable: canRestorePrivateTable(table, userId) };
 }
 
 export async function updatePrivateTableRules(userId: number, tableId: string, inputRules: PrivateTableRules) {
@@ -219,6 +228,8 @@ export async function regeneratePrivateInvitation(userId: number, tableId: strin
   const invitationToken = nanoid(32);
   const invitationExpiresAt = now + 1000 * 60 * 60 * privateRules.inviteExpiryHours;
   await db.update(gameTables).set({ invitationToken, invitationExpiresAt, updatedAt: now }).where(eq(gameTables.id, tableId));
+  const recipients = Array.from(new Set((await db.select({ userId: gameSeats.userId }).from(gameSeats).where(eq(gameSeats.tableId, tableId))).map(seat => seat.userId).filter((id): id is number => id !== null && id !== userId)));
+  if (recipients.length) await db.insert(tableNotifications).values(recipients.map(recipientId => ({ id: nanoid(14), userId: recipientId, tableId, kind: "invite_invalidated" as const, createdAt: now })));
   return { invitationToken, invitationExpiresAt, privateRules };
 }
 
@@ -233,7 +244,28 @@ export async function archivePrivateTable(userId: number, tableId: string) {
   }
   const now = Date.now();
   await db.update(gameTables).set({ status: "cancelled", phase: "complete", invitationToken: null, invitationExpiresAt: null, state: { ...(table.state ?? {}), archivedAt: now, archivedBy: userId }, updatedAt: now, finishedAt: now }).where(eq(gameTables.id, tableId));
+  const recipients = Array.from(new Set((await db.select({ userId: gameSeats.userId }).from(gameSeats).where(eq(gameSeats.tableId, tableId))).map(seat => seat.userId).filter((id): id is number => id !== null && id !== userId)));
+  if (recipients.length) await db.insert(tableNotifications).values(recipients.map(recipientId => ({ id: nanoid(14), userId: recipientId, tableId, kind: "invite_invalidated" as const, createdAt: now })));
   return { tableId, archivedAt: now };
+}
+
+export async function restoreArchivedPrivateTable(userId: number, tableId: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const table = (await db.select().from(gameTables).where(eq(gameTables.id, tableId)).limit(1))[0];
+  if (!table || table.mode !== "private_2v2") throw new Error("Private table not found");
+  if (!canRestorePrivateTable(table, userId)) {
+    if (table.hostUserId !== userId) throw new Error("Only the table host can restore this private table");
+    throw new Error("Only archived private tables can be restored");
+  }
+  const now = Date.now();
+  const privateRules = privateRulesForTableMode(table.mode, table.state)!;
+  const invitationToken = nanoid(32);
+  const invitationExpiresAt = now + 1000 * 60 * 60 * privateRules.inviteExpiryHours;
+  await db.update(gameTables).set({ status: "waiting", phase: "lobby", invitationToken, invitationExpiresAt, state: { ...(table.state ?? {}), restoredAt: now, restoredBy: userId }, updatedAt: now, finishedAt: null }).where(eq(gameTables.id, tableId));
+  const recipients = Array.from(new Set((await db.select({ userId: gameSeats.userId }).from(gameSeats).where(eq(gameSeats.tableId, tableId))).map(seat => seat.userId).filter((id): id is number => id !== null && id !== userId)));
+  if (recipients.length) await db.insert(tableNotifications).values(recipients.map(recipientId => ({ id: nanoid(14), userId: recipientId, tableId, kind: "table_restored" as const, createdAt: now })));
+  return { tableId, invitationToken, invitationExpiresAt, privateRules };
 }
 
 export async function quickMatch(userId: number) {

@@ -51,6 +51,10 @@ export function canArchivePrivateTable(table: ConfigurableTable, actorUserId: nu
   return table.mode === "private_2v2" && table.status === "waiting" && table.hostUserId === actorUserId;
 }
 
+export function canRestorePrivateTable(table: ConfigurableTable, actorUserId: number) {
+  return table.mode === "private_2v2" && table.status === "cancelled" && table.hostUserId === actorUserId;
+}
+
 export function buildStartedTableState(previousState: Record<string, unknown> | null | undefined, seatsFilled: number, now = Date.now()) {
   const privateRules = previousState?.privateRules ? privateRulesFromTableState(previousState) : null;
   return {

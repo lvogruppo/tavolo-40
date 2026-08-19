@@ -123,3 +123,7 @@
 - [x] Eseguire una QA browser esplicita dell’archiviazione dalla lobby: conferma, annulla, feedback localizzato e rimozione dalla lista.
 - [x] Documentare o testare esplicitamente che l’archiviazione conservi il record storico del tavolo mentre invalida invito e operazioni.
 - [x] Rimuovere dalla lobby il messaggio “Invito privato pronto” e il link appena invalidato dopo l’archiviazione del tavolo.
+- [x] Consentire al creatore di ripristinare un tavolo privato archiviato, generando un nuovo invito e mantenendo lo storico dell’archiviazione.
+- [x] Mostrare nel profilo una sezione “Tavoli archiviati” con stato, data, metadati e azione di ripristino host-only.
+- [x] Notificare i partecipanti/invitati identificati quando un link privato viene invalidato per archiviazione, rigenerazione o ripristino.
+- [x] Coprire con test e QA browser ripristino, storico e notifiche senza esporre tavoli archiviati nella lobby pubblica.

@@ -186,6 +186,24 @@ export const messages = mysqlTable(
   table => [index("messages_channel_idx").on(table.channel, table.channelId, table.createdAt)],
 );
 
+export const tableNotificationKinds = ["invite_invalidated", "table_restored"] as const;
+
+export const tableNotifications = mysqlTable(
+  "table_notifications",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    userId: int("userId").notNull(),
+    tableId: varchar("tableId", { length: 36 }).notNull(),
+    kind: mysqlEnum("kind", tableNotificationKinds).notNull(),
+    createdAt: bigint("createdAt", { mode: "number" }).notNull(),
+    readAt: bigint("readAt", { mode: "number" }),
+  },
+  table => [
+    index("table_notifications_user_idx").on(table.userId, table.createdAt),
+    index("table_notifications_table_idx").on(table.tableId, table.createdAt),
+  ],
+);
+
 export const clubs = mysqlTable(
   "clubs",
   {

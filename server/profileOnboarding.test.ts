@@ -26,7 +26,7 @@ const profile = { id: 1, userId: 11, nickname: "Player-11", avatarUrl: null, ava
 const stats = { id: 1, userId: 11, gamesPlayed: 0, wins: 0, losses: 0, draws: 0, totalPoints: 0, bestScore: 0, experience: 0, level: 1, currentStreak: 0, bestStreak: 0, updatedAt: 1 };
 
 function queueOverview() {
-  fake.results.push([profile], [stats], [], [], [profile], [stats], [], []);
+  fake.results.push([profile], [stats], [], [], [], [], [profile], [stats], [], [], [], []);
 }
 
 describe("salvataggio onboarding", () => {
