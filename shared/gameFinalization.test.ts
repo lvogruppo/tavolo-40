@@ -15,4 +15,9 @@ describe("chiusura autorevole 2v2", () => {
     expect(finalization.winningTeam).toBe("a");
     expect(finalization.game).toMatchObject({ teamAScore: -20, teamBScore: -40, winningTeam: "a" });
   });
+
+  it("conserva la provenienza e il dettaglio di una chiusura calcolata dal motore", () => {
+    const finalization = buildGameFinalization({ teamAScore: 320, teamBScore: 90, stateVersion: 12, state: { phase: "complete" }, now: 2000, source: "engine_closed", metadata: { closedByPosition: "north", burracos: { a: ["clean"], b: [] }, scoreBreakdown: { a: { total: 320 }, b: { total: 90 } } } });
+    expect(finalization.game.finalState).toEqual(expect.objectContaining({ source: "engine_closed", stateVersion: 12, closedByPosition: "north", burracos: { a: ["clean"], b: [] } }));
+  });
 });

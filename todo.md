@@ -139,3 +139,9 @@
 - [x] Aggiungere test e QA per sequenza azioni, errori di turno/versione, timeout e ripresa dopo refresh nell’incremento B.
 - [x] Collegare automaticamente l’avanzamento del bracket di un torneo a una partita multiplayer conclusa e validata dal motore.
 - [x] Progettare e implementare l’accesso spettatori con snapshot esclusivamente pubblico, senza esporre mani, pozzetti o altre informazioni riservate.
+- [x] Completare il flusso multiplayer del pozzetto, includendo presa al termine della mano, stato di squadra e vincoli di turno autorevoli.
+- [x] Rendere visibili e vincolanti nel multiplayer gli stati di Burraco pulito e sporco, inclusi i requisiti di chiusura della squadra.
+- [x] Consentire la sostituzione server-side di una matta in una combinazione e aggiornare correttamente meld, mano e feedback utente.
+- [x] Implementare la chiusura multiplayer autorevole con scarto finale, punteggio FEDIBUR, storico e propagazione torneo basati solo sullo stato motore.
+- [x] Integrare nella sala controlli e spiegazioni localizzate per pozzetto, Burraco, sostituzione matta e chiusura.
+- [x] Aggiungere test e QA per pozzetto, Burraco, sostituzione delle matte, chiusura e calcolo del risultato multiplayer.

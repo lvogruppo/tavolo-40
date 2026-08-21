@@ -6,6 +6,8 @@ export function buildGameFinalization(input: {
   stateVersion: number;
   state: Record<string, unknown>;
   now: number;
+  source?: "host_finalized" | "engine_closed";
+  metadata?: Record<string, unknown>;
 }) {
   const winningTeam = determineWinningTeam(input.teamAScore, input.teamBScore);
   return {
@@ -16,7 +18,7 @@ export function buildGameFinalization(input: {
       teamAScore: input.teamAScore,
       teamBScore: input.teamBScore,
       finishedAt: input.now,
-      finalState: { source: "host_finalized", stateVersion: input.stateVersion },
+      finalState: { source: input.source ?? "host_finalized", stateVersion: input.stateVersion, ...(input.metadata ?? {}) },
     },
     table: {
       status: "finished" as const,

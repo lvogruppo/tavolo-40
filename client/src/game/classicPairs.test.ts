@@ -69,6 +69,7 @@ describe("Classic Pairs game engine", () => {
     const replaced = replaceWildCard(prepared, dirtyMeld.id, "joker-null-test", "8-clubs-test");
     expect(replaced.melds.a[0].cards.some(item => item.id === "8-clubs-test")).toBe(true);
     expect(replaced.melds.a[0].purity).toBe("clean");
+    expect(replaced.hands.north.some(item => item.id === "joker-null-test")).toBe(true);
   });
 
   it("accepts an eighth club onto an existing 3-to-7 club run and keeps hand sorting deterministic", () => {

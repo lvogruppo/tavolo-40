@@ -11,7 +11,7 @@ import { calculateNextPlayerStats } from "../shared/playerStats";
 import { buildGameFinalization } from "../shared/gameFinalization";
 import { buildStartedTableState, canArchivePrivateTable, canConfigurePrivateTableRules, canRestorePrivateTable, normalizePrivateTableRules, privateRulesForTableMode, type PrivateTableRules } from "../shared/privateTableRules";
 import { applyClassicPairsMultiplayerAction, createPersistedClassicPairsState, createPrivateClassicPairsSnapshot, createPublicClassicPairsSnapshot, expireClassicPairsMultiplayerTurn, type MultiplayerActionInput, type PersistedClassicPairsState } from "../shared/game/multiplayerContracts";
-import { scoreTeam, teamForSeat } from "../shared/game/classicPairsEngine";
+import { isBurraco, scoreTeam, teamForSeat } from "../shared/game/classicPairsEngine";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -226,9 +226,9 @@ export async function executeMultiplayerAction(actorUserId: number, tableId: str
   await db.insert(gameMoves).values({ id: nanoid(14), gameId: game.id, tableId, actorUserId, actionId: input.actionId, turnNumber: state.turnNumber, moveType: moveTypeForAction[input.type], payload: input, stateVersion: nextStateVersion, createdAt: now });
   await db.update(gameTables).set({ state: tableTurnState(table.state, nextState), stateVersion: nextStateVersion, phase: nextState.phase === "choose" ? "draw" : nextState.phase === "complete" ? "scoring" : "play", currentPlayerUserId: nextState.phase === "complete" ? null : seats.find(candidate => candidate.position === nextState.activePosition)?.userId ?? null, turnNumber: nextState.turnNumber, updatedAt: now }).where(eq(gameTables.id, tableId));
   if (nextState.phase === "complete" && table.hostUserId) {
-    const teamAScore = scoreTeam({ melds: nextState.melds.a, remainingCards: [...nextState.hands.north, ...nextState.hands.south], hasTakenPozzetto: nextState.takenPozzetto.a, closed: teamForSeat[nextState.activePosition] === "a" }).total;
-    const teamBScore = scoreTeam({ melds: nextState.melds.b, remainingCards: [...nextState.hands.east, ...nextState.hands.west], hasTakenPozzetto: nextState.takenPozzetto.b, closed: teamForSeat[nextState.activePosition] === "b" }).total;
-    const finalization = await finalizeMultiplayerGame(table.hostUserId, { tableId, teamAScore, teamBScore });
+    const teamABreakdown = scoreTeam({ melds: nextState.melds.a, remainingCards: [...nextState.hands.north, ...nextState.hands.south], hasTakenPozzetto: nextState.takenPozzetto.a, closed: teamForSeat[nextState.activePosition] === "a" });
+    const teamBBreakdown = scoreTeam({ melds: nextState.melds.b, remainingCards: [...nextState.hands.east, ...nextState.hands.west], hasTakenPozzetto: nextState.takenPozzetto.b, closed: teamForSeat[nextState.activePosition] === "b" });
+    const finalization = await finalizeMultiplayerGame(table.hostUserId, { tableId, teamAScore: teamABreakdown.total, teamBScore: teamBBreakdown.total, source: "engine_closed", metadata: { closedByPosition: nextState.activePosition, turnNumber: nextState.turnNumber, takenPozzetto: nextState.takenPozzetto, burracos: { a: nextState.melds.a.filter(meld => isBurraco(meld)).map(meld => meld.purity), b: nextState.melds.b.filter(meld => isBurraco(meld)).map(meld => meld.purity) }, scoreBreakdown: { a: teamABreakdown, b: teamBBreakdown } } });
     await advanceTournamentFromValidatedGame(tableId, finalization.winningTeam);
   }
   return { idempotent: false, receipt: { actionId: input.actionId, resultingStateVersion: nextStateVersion }, snapshot: createPrivateClassicPairsSnapshot(nextState, nextStateVersion, seat.position) };
@@ -303,7 +303,7 @@ export async function updatePrivateTableRules(userId: number, tableId: string, i
   return { privateRules, invitationExpiresAt };
 }
 
-export async function finalizeMultiplayerGame(actorUserId: number, input: { tableId: string; teamAScore: number; teamBScore: number }) {
+export async function finalizeMultiplayerGame(actorUserId: number, input: { tableId: string; teamAScore: number; teamBScore: number; source?: "host_finalized" | "engine_closed"; metadata?: Record<string, unknown> }) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
   const table = (await db.select().from(gameTables).where(eq(gameTables.id, input.tableId)).limit(1))[0];
@@ -314,7 +314,7 @@ export async function finalizeMultiplayerGame(actorUserId: number, input: { tabl
   const seats = await db.select().from(gameSeats).where(eq(gameSeats.tableId, input.tableId));
   if (seats.length !== 4) throw new Error("A 2v2 game requires four seated players");
   const now = Date.now();
-  const finalization = buildGameFinalization({ teamAScore: input.teamAScore, teamBScore: input.teamBScore, stateVersion: table.stateVersion, state: table.state, now });
+  const finalization = buildGameFinalization({ teamAScore: input.teamAScore, teamBScore: input.teamBScore, stateVersion: table.stateVersion, state: table.state, now, source: input.source, metadata: input.metadata });
   const winningTeam = finalization.winningTeam;
   await db.update(games).set(finalization.game).where(eq(games.id, game.id));
   await db.update(gameTables).set(finalization.table).where(eq(gameTables.id, input.tableId));
