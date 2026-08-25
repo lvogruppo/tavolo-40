@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { ArchiveX, ChevronLeft, Copy, RotateCcw, Save, Send, Settings2, Timer, UsersRound } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -10,6 +10,7 @@ import { formatPrivateInviteExpiry, privateRulesCopy, privateRuleSummary } from 
 import { PRIVATE_INVITE_EXPIRY_HOUR_OPTIONS, PRIVATE_TURN_DURATION_OPTIONS, type PrivateTableRules } from "@shared/privateTableRules";
 import { cardDisplay } from "@shared/game/classicPairsEngine";
 import type { MultiplayerActionPayload } from "@shared/game/multiplayerContracts";
+import { deriveMultiplayerMotion, type MotionKind, type MotionSnapshot } from "@/game/multiplayerMotion";
 import "./TableRoom.css";
 
 const order = ["north", "east", "south", "west"] as const;
@@ -23,6 +24,7 @@ export default function TableRoom() {
   const copy = roomCopy[locale];
   const rulesCopy = privateRulesCopy[locale];
   const multiplayerCopy = locale === "it" ? { title: "Mano condivisa", version: "Versione", yourHand: "La tua mano", waiting: "In attesa del turno di", drawDeck: "Pesca dal tallone", takeDiscard: "Raccogli gli scarti", discard: "Scarta carta selezionata", selected: "Carte selezionate", chooseDraw: "Scegli come iniziare il turno", syncing: "Sincronizzazione", synced: "Aggiornato", openMeld: "Apri combinazione", attachMeld: "Attacca al meld", selectMeld: "Seleziona combinazione", takePozzetto: "Prendi il pozzetto", teamMelds: "Combinazioni della squadra", burracoReady: "Burraco presente", burracoMissing: "Serve un Burraco", reserveTaken: "Pozzetto preso", reserveMissing: "Serve il pozzetto", selectWild: "Scegli la matta", replaceWild: "Sostituisci la matta", closeHand: "Chiudi la mano" } : locale === "es" ? { title: "Mano compartida", version: "Versión", yourHand: "Tu mano", waiting: "Esperando el turno de", drawDeck: "Robar del mazo", takeDiscard: "Tomar descartes", discard: "Descartar carta seleccionada", selected: "Cartas seleccionadas", chooseDraw: "Elige cómo iniciar el turno", syncing: "Sincronizando", synced: "Actualizado", openMeld: "Abrir combinación", attachMeld: "Añadir al meld", selectMeld: "Seleccionar combinación", takePozzetto: "Tomar pozzetto", teamMelds: "Combinaciones del equipo", burracoReady: "Burraco disponible", burracoMissing: "Falta Burraco", reserveTaken: "Pozzetto tomado", reserveMissing: "Falta pozzetto", selectWild: "Elige comodín", replaceWild: "Sustituir comodín", closeHand: "Cerrar la mano" } : locale === "pt" ? { title: "Mão compartilhada", version: "Versão", yourHand: "Sua mão", waiting: "Aguardando a vez de", drawDeck: "Comprar do monte", takeDiscard: "Pegar descartes", discard: "Descartar carta selecionada", selected: "Cartas selecionadas", chooseDraw: "Escolha como iniciar o turno", syncing: "Sincronizando", synced: "Atualizado", openMeld: "Abrir combinação", attachMeld: "Anexar ao meld", selectMeld: "Selecionar combinação", takePozzetto: "Pegar pozzetto", teamMelds: "Combinações da equipe", burracoReady: "Burraco disponível", burracoMissing: "Falta Burraco", reserveTaken: "Pozzetto pego", reserveMissing: "Falta pozzetto", selectWild: "Escolha a carta curinga", replaceWild: "Substituir curinga", closeHand: "Fechar a mão" } : { title: "Shared hand", version: "Version", yourHand: "Your hand", waiting: "Waiting for", drawDeck: "Draw from deck", takeDiscard: "Take discards", discard: "Discard selected card", selected: "Selected cards", chooseDraw: "Choose how to start your turn", syncing: "Syncing", synced: "Up to date", openMeld: "Open meld", attachMeld: "Attach to meld", selectMeld: "Select meld", takePozzetto: "Take reserve", teamMelds: "Partnership melds", burracoReady: "Burraco achieved", burracoMissing: "Burraco required", reserveTaken: "Reserve taken", reserveMissing: "Reserve required", selectWild: "Select wild card", replaceWild: "Replace wild card", closeHand: "Close hand" };
+  const motionCopy = locale === "it" ? { turn: "Turno aggiornato", draw: "Carta pescata", discard: "Carta scartata", meld: "Combinazione confermata", sync: "Tavolo sincronizzato" } : locale === "es" ? { turn: "Turno actualizado", draw: "Carta robada", discard: "Carta descartada", meld: "Combinación confirmada", sync: "Mesa sincronizada" } : locale === "pt" ? { turn: "Turno atualizado", draw: "Carta comprada", discard: "Carta descartada", meld: "Combinação confirmada", sync: "Mesa sincronizada" } : { turn: "Turn updated", draw: "Card drawn", discard: "Card discarded", meld: "Meld confirmed", sync: "Table synced" };
   const fallback = locale === "it" ? { finalizeTitle: "Registra il risultato", finalizeCopy: "Solo il proprietario può chiudere la partita per tutte le giocatrici e i giocatori.", teamAScore: "Punti squadra A", teamBScore: "Punti squadra B", recordFinal: "Chiudi e registra", finalResult: "Risultato finale", actionFailed: "L’azione non è stata completata." } : locale === "es" ? { finalizeTitle: "Registrar el resultado", finalizeCopy: "Solo el anfitrión puede cerrar la partida para todos los jugadores.", teamAScore: "Puntos equipo A", teamBScore: "Puntos equipo B", recordFinal: "Cerrar y registrar", finalResult: "Resultado final", actionFailed: "No se pudo completar la acción." } : locale === "pt" ? { finalizeTitle: "Registrar resultado", finalizeCopy: "Somente o anfitrião pode encerrar a partida para todos os jogadores.", teamAScore: "Pontos da equipe A", teamBScore: "Pontos da equipe B", recordFinal: "Encerrar e registrar", finalResult: "Resultado final", actionFailed: "Não foi possível concluir a ação." } : { finalizeTitle: "Record the result", finalizeCopy: "Only the host can close the game for every player.", teamAScore: "Team A score", teamBScore: "Team B score", recordFinal: "Close and record", finalResult: "Final result", actionFailed: "The action could not be completed." };
   const finish = { ...fallback, ...copy };
   const room = trpc.tables.room.useQuery({ tableId }, { enabled: isAuthenticated && Boolean(tableId), refetchInterval: 4000 });
@@ -39,13 +41,16 @@ export default function TableRoom() {
   const [selectedMultiplayerMeldId, setSelectedMultiplayerMeldId] = useState<string | null>(null);
   const [selectedMultiplayerWildCard, setSelectedMultiplayerWildCard] = useState<{ meldId: string; cardId: string } | null>(null);
   const [clockNow, setClockNow] = useState(Date.now());
+  const [motionCue, setMotionCue] = useState<MotionKind | null>(null);
+  const [motionIntent, setMotionIntent] = useState<MotionKind | null>(null);
+  const previousMotionSnapshot = useRef<MotionSnapshot | null>(null);
   const sendMessage = trpc.chat.send.useMutation({ onSuccess: () => messages.refetch(), onError: () => setNotice(finish.actionFailed) });
   const finalize = trpc.tables.finalize.useMutation({ onSuccess: () => { setNotice(finish.finalResult); room.refetch(); }, onError: () => setNotice(finish.actionFailed) });
   const updatePrivateRules = trpc.tables.updatePrivateRules.useMutation({ onSuccess: result => { setDraftRules(result.privateRules); setNotice(rulesCopy.saved); room.refetch(); }, onError: () => setNotice(finish.actionFailed) });
   const regenerateInvite = trpc.tables.regenerateInvite.useMutation({ onSuccess: result => { setInviteUrl(`${window.location.origin}/invite/${result.invitationToken}`); setNotice(rulesCopy.inviteRegenerated); room.refetch(); }, onError: () => setNotice(finish.actionFailed) });
   const archivePrivate = trpc.tables.archivePrivate.useMutation({ onSuccess: () => { setArchiveConfirming(false); setNotice(rulesCopy.archived); room.refetch(); }, onError: () => setNotice(finish.actionFailed) });
   const restorePrivate = trpc.tables.restorePrivate.useMutation({ onSuccess: result => { setRestoreConfirming(false); setInviteUrl(`${window.location.origin}/invite/${result.invitationToken}`); setNotice(rulesCopy.restored); room.refetch(); }, onError: () => setNotice(finish.actionFailed) });
-  const playMultiplayer = trpc.tables.play.useMutation({ onSuccess: () => { setSelectedMultiplayerCardIds([]); setSelectedMultiplayerMeldId(null); setSelectedMultiplayerWildCard(null); room.refetch(); }, onError: () => setNotice(finish.actionFailed) });
+  const playMultiplayer = trpc.tables.play.useMutation({ onSuccess: () => { setSelectedMultiplayerCardIds([]); setSelectedMultiplayerMeldId(null); setSelectedMultiplayerWildCard(null); room.refetch(); }, onError: () => { setMotionIntent(null); setNotice(finish.actionFailed); } });
   const tableState = room.data?.table.state as Record<string, unknown> | undefined;
   const multiplayerDeadline = room.data?.multiplayer?.turnDeadlineAt;
   const deadline = typeof multiplayerDeadline === "number" ? multiplayerDeadline : typeof tableState?.turnDeadlineAt === "number" ? tableState.turnDeadlineAt : null;
@@ -55,6 +60,20 @@ export default function TableRoom() {
     const interval = window.setInterval(() => setClockNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, [deadline]);
+  useEffect(() => {
+    const snapshot = room.data?.multiplayer;
+    if (!snapshot) return;
+    const previous = previousMotionSnapshot.current;
+    const current = { stateVersion: snapshot.stateVersion, handCount: snapshot.hand.length, phase: snapshot.phase, activePosition: snapshot.activePosition };
+    previousMotionSnapshot.current = current;
+    if (!previous || current.stateVersion <= previous.stateVersion) return;
+    const cue = deriveMultiplayerMotion(previous, current, motionIntent);
+    if (!cue) return;
+    setMotionCue(cue);
+    setMotionIntent(null);
+    const timeout = window.setTimeout(() => setMotionCue(null), 720);
+    return () => window.clearTimeout(timeout);
+  }, [motionIntent, room.data?.multiplayer]);
 
   const send = (event: FormEvent) => { event.preventDefault(); if (!isAuthenticated) return startLogin(); if (body.trim()) sendMessage.mutate({ channel: "table", channelId: tableId, body }); setBody(""); };
   const recordResult = (event: FormEvent) => { event.preventDefault(); finalize.mutate({ tableId, teamAScore: Number(teamAScore), teamBScore: Number(teamBScore) }); };
@@ -80,17 +99,19 @@ export default function TableRoom() {
   const copyInvite = async () => { if (inviteUrl) await navigator.clipboard.writeText(inviteUrl); };
   const sendMultiplayerAction = (action: MultiplayerActionPayload) => {
     if (!multiplayer) return;
+    setMotionIntent(action.type === "draw_deck" || action.type === "take_discard" ? "draw" : action.type === "discard" ? "discard" : action.type === "open_meld" || action.type === "attach_meld" ? "meld" : "turn");
     const actionId = typeof window.crypto?.randomUUID === "function" ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     playMultiplayer.mutate({ tableId, action: { ...action, actionId, expectedStateVersion: multiplayer.stateVersion } });
   };
   const toggleMultiplayerCard = (cardId: string) => setSelectedMultiplayerCardIds(selected => selected.includes(cardId) ? selected.filter(id => id !== cardId) : [...selected, cardId]);
 
-  return <main className="room-page">
+  return <main className={`room-page${motionCue ? ` motion-${motionCue}` : ""}`}>
     <header className="profile-header"><Link href="/lobby" className="game-back"><ChevronLeft size={17} />{copy.backLobby}</Link><nav><Link href="/profile">{copy.profile}</Link></nav></header>
     <section className="room-hero"><p className="eyebrow"><span />{copy.roomEyebrow}</p><h1>{privateRules?.tableName ?? (active ? copy.roomActive : copy.roomWaiting)}</h1><p>{privateRules?.tableDescription || (active ? copy.roomActiveCopy : copy.roomWaitingCopy)}</p></section>
     <section className="room-grid"><div className="seat-board">
       <div className="room-status"><UsersRound size={18} /><span>{room.data.seats.length} / 4 {copy.seated}</span><b>{archived ? rulesCopy.archived : active ? copy.roomActive : copy.roomWaiting}</b>{active && turnSeconds !== null ? <strong className="room-turn-timer"><Timer size={16} />{rulesCopy.activeTurn}: {activeSeat?.displayName ?? "—"} · {formatCountdown(turnSeconds)}</strong> : null}</div>
-      <div className="room-seats">{order.map(position => { const seat = seatMap.get(position); return <article key={position} className={seat ? "room-seat taken" : "room-seat"}><span>{position.toUpperCase()}</span><b>{seat?.displayName ?? copy.openSeat}</b><small>{seat ? `${copy.team} ${seat.team.toUpperCase()} · ${copy.seated}` : copy.waitingPlayer}</small></article>; })}</div>
+      <div className="room-seats">{order.map(position => { const seat = seatMap.get(position); return <article key={position} className={`${seat ? "room-seat taken" : "room-seat"}${multiplayer?.activePosition === position ? " active-turn" : ""}`}><span>{position.toUpperCase()}</span><b>{seat?.displayName ?? copy.openSeat}</b><small>{seat ? `${copy.team} ${seat.team.toUpperCase()} · ${copy.seated}` : copy.waitingPlayer}</small></article>; })}</div>
+      {motionCue ? <p className="game-motion-cue" role="status">{motionCopy[motionCue]}</p> : null}
       {privateRules ? <section className="private-rules-summary"><div><p className="eyebrow"><span />{rulesCopy.title}</p><h2><Settings2 size={18} />{privateRules.tableName}</h2>{privateRules.tableDescription ? <p>{privateRules.tableDescription}</p> : null}<ul>{privateRuleSummary(privateRules, locale).map(rule => <li key={rule}>{rule}</li>)}</ul>{inviteUrl ? <p className="invite-created"><small>{inviteUrl}</small><button type="button" onClick={copyInvite}><Copy size={15} /></button></p> : null}</div>
         {room.data.canManagePrivateRules && displayedRules ? <div className="private-rules-editor"><p>{rulesCopy.creatorOnly}</p><label>{rulesCopy.tableName}<input value={displayedRules.tableName} minLength={3} maxLength={48} onChange={event => setDraftRules({ ...displayedRules, tableName: event.target.value })} /></label><label>{rulesCopy.tableDescription}<textarea value={displayedRules.tableDescription} maxLength={240} rows={3} onChange={event => setDraftRules({ ...displayedRules, tableDescription: event.target.value })} /></label><label>{rulesCopy.turnDuration}<select value={displayedRules.turnDurationSeconds} onChange={event => setDraftRules({ ...displayedRules, turnDurationSeconds: Number(event.target.value) as PrivateTableRules["turnDurationSeconds"] })}>{PRIVATE_TURN_DURATION_OPTIONS.map(seconds => <option key={seconds} value={seconds}>{seconds}s</option>)}</select></label><label>{rulesCopy.inviteExpiry}<select value={displayedRules.inviteExpiryHours} onChange={event => setDraftRules({ ...displayedRules, inviteExpiryHours: Number(event.target.value) as PrivateTableRules["inviteExpiryHours"] })}>{PRIVATE_INVITE_EXPIRY_HOUR_OPTIONS.map(hours => <option key={hours} value={hours}>{formatPrivateInviteExpiry(hours, locale)}</option>)}</select></label><label className="private-rule-switch"><input type="checkbox" checked={displayedRules.chatEnabled} onChange={event => setDraftRules({ ...displayedRules, chatEnabled: event.target.checked })} />{rulesCopy.chat}<span>{displayedRules.chatEnabled ? rulesCopy.chatOn : rulesCopy.chatOff}</span></label><button type="button" onClick={savePrivateRules} disabled={updatePrivateRules.isPending || displayedRules.tableName.trim().length < 3}><Save size={16} />{rulesCopy.save}</button><button type="button" onClick={() => regenerateInvite.mutate({ tableId })} disabled={regenerateInvite.isPending}><RotateCcw size={16} />{rulesCopy.regenerateInvite}</button></div> : null}
         {room.data.canArchivePrivateTable ? <div className="private-archive-control">{archiveConfirming ? <div role="alertdialog" aria-label={rulesCopy.archiveTable}><p>{rulesCopy.archiveWarning}</p><button type="button" onClick={() => setArchiveConfirming(false)}>{rulesCopy.archiveCancel}</button><button type="button" onClick={() => archivePrivate.mutate({ tableId })} disabled={archivePrivate.isPending}><ArchiveX size={16} />{rulesCopy.archiveConfirm}</button></div> : <button type="button" onClick={() => setArchiveConfirming(true)}><ArchiveX size={16} />{rulesCopy.archiveTable}</button>}</div> : null}

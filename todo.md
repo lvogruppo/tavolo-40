@@ -145,3 +145,7 @@
 - [x] Implementare la chiusura multiplayer autorevole con scarto finale, punteggio FEDIBUR, storico e propagazione torneo basati solo sullo stato motore.
 - [x] Integrare nella sala controlli e spiegazioni localizzate per pozzetto, Burraco, sostituzione matta e chiusura.
 - [x] Aggiungere test e QA per pozzetto, Burraco, sostituzione delle matte, chiusura e calcolo del risultato multiplayer.
+- [x] Introdurre transizioni originali per indicatore turno, pesca, scarto, selezione carte e conferma meld nella sala multiplayer.
+- [x] Sincronizzare gli effetti con lo snapshot confermato e prevedere un riepilogo sobrio quando il polling salta una o più versioni.
+- [x] Applicare fallback `prefers-reduced-motion`, mantenendo invariati controlli da tastiera, focus e leggibilità mobile.
+- [x] Aggiungere test e QA visiva desktop/mobile del primo incremento motion senza modificare regole o stato autorevole.
