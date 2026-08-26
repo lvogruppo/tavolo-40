@@ -149,3 +149,7 @@
 - [x] Sincronizzare gli effetti con lo snapshot confermato e prevedere un riepilogo sobrio quando il polling salta una o più versioni.
 - [x] Applicare fallback `prefers-reduced-motion`, mantenendo invariati controlli da tastiera, focus e leggibilità mobile.
 - [x] Aggiungere test e QA visiva desktop/mobile del primo incremento motion senza modificare regole o stato autorevole.
+- [x] Animare raccolta degli scarti e presa del pozzetto dopo conferma dello snapshot multiplayer.
+- [x] Animare la sostituzione della matta con traiettorie contrapposte, senza esporre informazioni private né simulare mosse non confermate.
+- [x] Introdurre feedback motion per Burraco, chiusura e riepilogo punteggio finale derivato dal motore.
+- [x] Verificare test, fallback `prefers-reduced-motion` e QA responsive delle transizioni avanzate.
