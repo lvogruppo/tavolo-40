@@ -176,6 +176,8 @@
   touch-action: pan-x;
 }
 .table-felt .practice-hand .game-card { flex: 0 0 60px; width: 60px; height: 91px; }
+.table-felt .hand-card-motion { display: flex; flex: 0 0 auto; will-change: transform; }
+.table-felt .meld-card-motion { display: inline-flex; will-change: transform; }
 
 .table-felt.motion-deal .seat { animation: practiceDealIn .52s cubic-bezier(.23, 1, .32, 1) both; }
 .table-felt.motion-deal .seat-south { animation-delay: .08s; }
@@ -184,13 +186,21 @@
 .table-felt.motion-deal .seat-north { animation-delay: .32s; }
 .table-felt.motion-draw .deck-card { animation: practiceDeckDraw .48s cubic-bezier(.23, 1, .32, 1); }
 .table-felt.motion-draw .practice-hand { animation: practiceHandReceive .48s cubic-bezier(.23, 1, .32, 1); }
+.table-felt.motion-collect .discard-card { animation: practiceDiscardCollect .42s cubic-bezier(.23, 1, .32, 1); }
+.table-felt.motion-collect .practice-hand { animation: practiceHandReceive .48s cubic-bezier(.23, 1, .32, 1); }
 .table-felt.motion-discard .discard-card { animation: practiceDiscardLand .44s cubic-bezier(.23, 1, .32, 1); }
+.table-felt.motion-meld .meld-strip { animation: practiceMeldSettle .42s cubic-bezier(.23, 1, .32, 1); }
+.table-felt.motion-reserve .reserve { animation: practiceReserveLift .46s cubic-bezier(.23, 1, .32, 1); }
+.table-felt.motion-reserve .practice-hand { animation: practiceHandReceive .48s cubic-bezier(.23, 1, .32, 1); }
 .table-felt.motion-bot .seat-active { animation: practiceThinking .65s ease-in-out infinite alternate; }
 
 @keyframes practiceDealIn { from { opacity: 0; transform: translate(-50%, -8px) scale(.96); } to { opacity: 1; } }
 @keyframes practiceDeckDraw { 50% { transform: translateY(-7px) rotate(-2deg) scale(1.04); } }
 @keyframes practiceHandReceive { from { transform: translateY(8px); opacity: .55; } to { transform: translateY(0); opacity: 1; } }
+@keyframes practiceDiscardCollect { 48% { transform: translate(-8px, 4px) rotate(-5deg) scale(.94); opacity: .45; } }
 @keyframes practiceDiscardLand { 45% { transform: translateY(-8px) rotate(2deg) scale(1.05); } }
+@keyframes practiceMeldSettle { 45% { transform: translateY(-5px) scale(1.025); } }
+@keyframes practiceReserveLift { 46% { transform: translate(7px, -8px) rotate(4deg) scale(1.04); } }
 @keyframes practiceThinking { from { filter: brightness(1); } to { filter: brightness(1.22); } }
 @keyframes practiceClockPulse { from { opacity: .65; } to { opacity: 1; } }
 
@@ -243,7 +253,12 @@
   .table-felt.motion-deal .seat,
   .table-felt.motion-draw .deck-card,
   .table-felt.motion-draw .practice-hand,
+  .table-felt.motion-collect .discard-card,
+  .table-felt.motion-collect .practice-hand,
   .table-felt.motion-discard .discard-card,
+  .table-felt.motion-meld .meld-strip,
+  .table-felt.motion-reserve .reserve,
+  .table-felt.motion-reserve .practice-hand,
   .table-felt.motion-bot .seat-active,
   .table-felt .turn-clock-urgent b { animation: none; }
 }
