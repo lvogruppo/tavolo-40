@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDemoState, drawCard } from "./classicPairs";
-import { TURN_DURATION_OPTIONS, TURN_DURATION_SECONDS, expirePracticeTurn, formatTurnSeconds, isUrgentTurn } from "./practiceDynamics";
+import { TURN_DURATION_OPTIONS, TURN_DURATION_SECONDS, canSelectPracticeCards, expirePracticeTurn, formatTurnSeconds, isUrgentTurn } from "./practiceDynamics";
 
 describe("practice dynamics", () => {
   it("formats a bounded turn countdown", () => {
@@ -16,6 +16,13 @@ describe("practice dynamics", () => {
     expect(isUrgentTurn(11)).toBe(false);
     expect(isUrgentTurn(10)).toBe(true);
     expect(isUrgentTurn(0)).toBe(true);
+  });
+
+  it("allows cards to be prepared before drawing but never during another player turn", () => {
+    expect(canSelectPracticeCards(true, "choose")).toBe(true);
+    expect(canSelectPracticeCards(true, "play")).toBe(true);
+    expect(canSelectPracticeCards(false, "choose")).toBe(false);
+    expect(canSelectPracticeCards(true, "complete")).toBe(false);
   });
 
   it("draws and discards deterministically when time expires in choice phase", () => {

@@ -5,3 +5,5 @@
 - [x] Implementare animazioni GPU-friendly e rispettose della preferenza `prefers-reduced-motion`.
 - [x] Verificare comportamento, prestazioni e assenza di regressioni con test automatici e anteprima visiva.
 - [x] Salvare una versione pubblicata del progetto con le animazioni implementate.
+- [x] Correggere il blocco che impedisce di selezionare le carte nella partita di pratica pubblicata.
+- [x] Verificare il flusso completo pesca, selezione, calata e scarto sulla versione pubblica.

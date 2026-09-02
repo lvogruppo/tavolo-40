@@ -16,6 +16,10 @@ export function isUrgentTurn(seconds: number) {
   return seconds <= 10;
 }
 
+export function canSelectPracticeCards(isPlayerTurn: boolean, phase: string) {
+  return isPlayerTurn && (phase === "choose" || phase === "play");
+}
+
 export function expirePracticeTurn(state: ClassicPairsState) {
   const afterDraw = state.phase === "choose" ? drawCard(state) : state;
   const hand = [...afterDraw.hands[afterDraw.activePosition]].sort((a, b) => cardPoints(a) - cardPoints(b));
