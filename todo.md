@@ -153,3 +153,7 @@
 - [x] Animare la sostituzione della matta con traiettorie contrapposte, senza esporre informazioni private né simulare mosse non confermate.
 - [x] Introdurre feedback motion per Burraco, chiusura e riepilogo punteggio finale derivato dal motore.
 - [x] Verificare test, fallback `prefers-reduced-motion` e QA responsive delle transizioni avanzate.
+- [x] Verificare e documentare identificativo, dominio pubblicato e riferimento di continuità del progetto Tavolo 40 per le attività successive.
+- [x] Valutare e consolidare lo stack motion per carte, tavolo e giocatori, definendo una soluzione originale, performante, accessibile e compatibile con lo stato multiplayer autorevole.
+- [x] Valutare e consolidare lo stack motion per carte, tavolo e giocatori, definendo una soluzione originale, performante, accessibile e compatibile con lo stato multiplayer autorevole.
+- [x] Associare formalmente il WebDev Tavolo 40 al progetto Manus APP BURRACO e salvare nei riferimenti condivisi il dominio pubblico e l’identificativo WebDev.
