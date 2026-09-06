@@ -8,3 +8,4 @@
 - [x] Correggere il blocco che impedisce di selezionare le carte nella partita di pratica pubblicata.
 - [x] Verificare il flusso completo pesca, selezione, calata e scarto sulla versione pubblica.
 - [x] Confermare sul dominio pubblico la disponibilità della preselezione delle carte nella fase di scelta pesca.
+- [x] Confrontare Tavolo 40 con la skill game-dev e definire le priorità di adozione pertinenti per un gioco di carte multiplayer.
