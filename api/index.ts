@@ -13,13 +13,13 @@ app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 registerStorageProxy(app);
 registerOAuthRoutes(app);
-app.use(
-  "/api/trpc",
-  createExpressMiddleware({
-    router: appRouter,
-    createContext,
-  }),
-);
+const trpcMiddleware = createExpressMiddleware({
+  router: appRouter,
+  createContext,
+});
+app.use("/api/trpc", trpcMiddleware);
+app.use("/api", trpcMiddleware);
+app.get("/api/health", (_req, res) => res.status(200).json({ ok: true }));
 
 const publicDir = path.resolve(process.cwd(), "dist", "public");
 app.use(express.static(publicDir));
